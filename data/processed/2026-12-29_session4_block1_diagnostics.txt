@@ -1,0 +1,121 @@
+# Session 4 block 1 (untethered, firmware 75d91df). Trial windows: data/processed/2026-12-29_session4_block1_trials.csv
+# python3 tools/analyze_log.py data/raw/2026-12-29_untethered_session4_block1_log_1.log
+source file: data/raw/2026-12-29_untethered_session4_block1_log_1.log
+rows parsed: 35731
+counter range: 1 -> 35731 (35730 intervals)
+elapsed: 357.300000 s
+measured rate: 100.0000 Hz
+gaps: 0 (missing ticks: 0)
+drop rate: 0.000000%
+
+# python3 tools/analyze_trials.py data/raw/2026-12-29_untethered_session4_block1_log_1.log data/processed/2026-12-29_session4_block1_trials.csv
+log: data/raw/2026-12-29_untethered_session4_block1_log_1.log
+sheet: data/processed/2026-12-29_session4_block1_trials.csv
+trial activity        peak_g  peak_c  ff_ms  min_g  tilt@pk  tilt_lie  lie_axis   states
+    1 stand-still       1.06    2665      0   0.88     16.7      16.8  -x(-0.90)  MONITORING
+    2 fall-backward     1.72    6830      0   0.50     12.8      40.2  -x(-0.76)  MONITORING
+    3 sit-down          1.55    9868      0   0.59     25.5      18.5  -x(-0.91)  MONITORING
+    4 fall-right        4.20   11741      0   0.52     59.5      64.1  +y(+0.84)  MONITORING
+    5 jump              3.77   14362    220   0.07     27.8      14.5  -x(-0.91)  FREE_FALL|IMPACT_WAIT|INACTIVITY_CHECK|MONITORING|SETTLE
+    6 fall-left         6.36   15701      0   0.63     27.2      64.4  +z(+0.77)  MONITORING
+    7 lie-down          1.39   19247      0   0.86     46.7      81.3  +z(+0.95)  MONITORING
+    8 fall-forward      2.88   22241      0   0.68    143.3     110.3  -z(-0.87)  MONITORING
+    9 bend-pick         1.26   26037      0   0.90     18.9      21.3  -x(-0.87)  MONITORING
+   10 sit-down          1.53   26413      0   0.56     41.2      23.7  -x(-0.85)  MONITORING
+   11 sit-down          1.35   28270     50   0.35     44.0      24.8  -x(-0.85)  FREE_FALL|MONITORING
+   12 kneel-lie         4.01   31085      0   0.59    112.6      99.0  -z(-0.86)  MONITORING
+   13 jump              4.20   34113    160   0.11      5.4       7.7  -x(-0.94)  FREE_FALL|IMPACT_WAIT|INACTIVITY_CHECK|MONITORING|SETTLE
+
+rule: free-fall < 0.4 g for >= 50 ms -> impact > 2.5 g -> tilt > 60.0 deg -> still 2 s
+
+# simulate_rule.py variants (tuning set). Today's standing reference from trial 1: -0.901 0.002 -0.252
+## simulate_rule.py (firmware v2)
+agreement with logged state column: 35731/35731 (100.00%)  [meaningful only for logs from the same rule]
+  1 stand-still   no
+  2 fall-backward no
+  3 sit-down      no
+  4 fall-right    no
+  5 jump          no
+  6 fall-left     no
+  7 lie-down      no
+  8 fall-forward  no
+  9 bend-pick     no
+  10 sit-down      no
+  11 sit-down      no
+  12 kneel-lie     no
+  13 jump          no
+## simulate_rule.py --no-freefall --inactivity-timeout-ms 10000
+agreement with logged state column: 33842/35731 (94.71%)  [meaningful only for logs from the same rule]
+  1 stand-still   no
+  2 fall-backward no
+  3 sit-down      no
+  4 fall-right    YES
+  5 jump          no
+  6 fall-left     YES
+  7 lie-down      no
+  8 fall-forward  YES
+  9 bend-pick     no
+  10 sit-down      no
+  11 sit-down      no
+  12 kneel-lie     YES
+  13 jump          no
+## simulate_rule.py --pre-impact lowpoint --lowpoint-g 0.6 --inactivity-timeout-ms 10000
+agreement with logged state column: 34805/35731 (97.41%)  [meaningful only for logs from the same rule]
+  1 stand-still   no
+  2 fall-backward no
+  3 sit-down      no
+  4 fall-right    YES
+  5 jump          no
+  6 fall-left     no
+  7 lie-down      no
+  8 fall-forward  no
+  9 bend-pick     no
+  10 sit-down      no
+  11 sit-down      no
+  12 kneel-lie     YES
+  13 jump          no
+## simulate_rule.py --tilt-ref standing --pre-impact lowpoint --lowpoint-g 0.6 --inactivity-timeout-ms 10000
+agreement with logged state column: 34806/35731 (97.41%)  [meaningful only for logs from the same rule]
+  1 stand-still   no
+  2 fall-backward no
+  3 sit-down      no
+  4 fall-right    no
+  5 jump          no
+  6 fall-left     no
+  7 lie-down      no
+  8 fall-forward  no
+  9 bend-pick     no
+  10 sit-down      no
+  11 sit-down      no
+  12 kneel-lie     YES
+  13 jump          no
+## simulate_rule.py --tilt-ref standing --standing-ref-x -0.901 --standing-ref-y 0.002 --standing-ref-z -0.252 --pre-impact lowpoint --lowpoint-g 0.6 --inactivity-timeout-ms 10000
+agreement with logged state column: 34805/35731 (97.41%)  [meaningful only for logs from the same rule]
+  1 stand-still   no
+  2 fall-backward no
+  3 sit-down      no
+  4 fall-right    YES
+  5 jump          no
+  6 fall-left     no
+  7 lie-down      no
+  8 fall-forward  no
+  9 bend-pick     no
+  10 sit-down      no
+  11 sit-down      no
+  12 kneel-lie     YES
+  13 jump          no
+## simulate_rule.py --tilt-ref standing --standing-ref-x -0.901 --standing-ref-y 0.002 --standing-ref-z -0.252 --no-freefall --inactivity-timeout-ms 10000
+agreement with logged state column: 33842/35731 (94.71%)  [meaningful only for logs from the same rule]
+  1 stand-still   no
+  2 fall-backward no
+  3 sit-down      no
+  4 fall-right    YES
+  5 jump          no
+  6 fall-left     YES
+  7 lie-down      no
+  8 fall-forward  YES
+  9 bend-pick     no
+  10 sit-down      no
+  11 sit-down      no
+  12 kneel-lie     YES
+  13 jump          no

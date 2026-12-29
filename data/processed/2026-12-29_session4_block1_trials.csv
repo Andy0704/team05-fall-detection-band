@@ -1,0 +1,14 @@
+trial,activity,expected,counter_start,counter_end,notes
+1,stand-still,no_alarm,2124,6700,no button markers pressed in this block (operator); windows assigned from the posture timeline in the pre-set order of docs/protocol/2026-12-29_session4-plan.md
+2,fall-backward,fall,6700,9700,slow descent (peak 1.72 g)
+3,sit-down,no_alarm,9700,11550,
+4,fall-right,fall,11550,14100,
+5,jump,no_alarm,14100,15500,
+6,fall-left,fall,15500,19100,
+7,lie-down,no_alarm,19100,22000,
+8,fall-forward,fall,22000,24300,
+9,bend-pick,no_alarm,24300,26300,
+10,sit-down,no_alarm,26300,28150,planned slot 10
+11,sit-down,no_alarm,28150,30800,extra repeat of planned slot 10 (operator: sit-down done twice)
+12,kneel-lie,no_alarm,30800,33900,4.0 g impact while going down
+13,jump,no_alarm,33900,35731,
