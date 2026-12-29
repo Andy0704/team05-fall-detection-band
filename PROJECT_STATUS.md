@@ -1,6 +1,6 @@
 # Project status: Team 05 Fall-Detection Band
 
-Last updated: 2026-11-17. Update this file after every work session.
+Last updated: 2026-12-29. Update this file after every work session.
 
 ## Summary
 
@@ -22,7 +22,14 @@ to the PC, faller hesitant to drop freely). Full analysis:
 (Python copy of the rule, matches the board 100% on both sessions). The
 LCD is still blank (parked; buzzer alone satisfies spec 03).
 
-**Resume here next session:**
+**Resume here next session (2026-12-30):**
+1. Session with a third subject (**S3**), same untethered protocol as session 4 (`docs/protocol/2026-12-29_session4-plan.md`; fix labels before recording; press the button before each trial). Add the logs to `tools/summarize_variants.py`.
+2. Choose `LOWPOINT_G` (0.6 vs 0.7 g so far) from the tuning set across S1-S3; report cross-subject results.
+3. Implement rule B in `firmware/src/fall_detector.cpp` + `config.h` (team decision 2026-12-29, CLAUDE.md "Rule change adopted"), keep `tools/simulate_rule.py` in sync, add sensor-fault handling (CLAUDE.md "Sensor health"), then **freeze the firmware**.
+4. On the frozen firmware: held-out trials, 10-min run video with stopwatch + raw log, demo video (6 scenes), FAULT_TABLE.md before/after logs.
+5. Progress report 2 (PPT, classmate) due 31 Dec 23:59; final ZIP due 7 Jan 2027 23:59.
+
+**Older resume list (2026-11-17, partly superseded):**
 1. **Team decision on improvements A and B** (diagnosis doc §6):
    tilt relative to the wearer's standing posture (offline: all session 3
    falls 70–89°, sit-down 26°) and a "recent low point" pre-impact check
@@ -224,4 +231,5 @@ Use the categories and counts in the Test plan tracker below. For each individua
 - 2026-12-29: **Session 4 block 1 (untethered, subject S2).** Subject codes: S1 = the faller of the 2026-11-17 sessions 2-3, S2 = a different team member (session 4). Untethered via power bank, firmware 75d91df. No button markers were pressed, so trial windows were assigned from the posture timeline in the pre-set order; the operator confirmed the planned slot-10 sit-down was done twice. 357.3 s, 100.0000 Hz, 0 gaps. Board v2: 0/4 falls, 0/9 false alarms. Simulation (tuning set): B lowpoint 0.6 g → 1/4 falls, 1/9 FA (kneel-lie); no pre-impact check → 3/4, 1/9. S2 pre-impact minimum SVM in falls was 0.50-0.68 g, so the 0.6 g threshold fitted on S1 does not transfer. S2 standing reference (-0.901, 0.002, -0.252) g differs from S1 (-0.932, 0.061, 0.269) g, so A needs per-wear calibration, not a fixed constant. Plan: report per subject and check cross-subject (tune on one, test on the other). Files: `data/raw/2026-12-29_untethered_session4_block1_log_1.log`, `data/processed/2026-12-29_session4_block1_trials.csv`, `..._diagnostics.txt`.
 - 2026-12-29: **Session 4 blocks 2-3 (untethered, S2, firmware 75d91df).** Block 2: 405.3 s, block 3: 494.5 s, both 100.0000 Hz, 0 gaps, 0 invalid reads. Block 2 had 2 accidental markers (operator-confirmed, excluded). **The board alarmed live twice** (block 2 backward fall, block 3 right fall). Board v2 over all of S2: 2/12 falls, 0/24 false alarms. Per-subject simulation over all sessions (`tools/summarize_variants.py` → `data/processed/2026-12-29_rule-variants_S1-S2.txt`, tuning set): B lowpoint < 0.6 g → S1 8/16 falls, 0/4 FA; S2 8/12, 1/24. B < 0.7 g → S1 8/16, 1/4; S2 10/12, 1/24. No pre-impact check → S2 10/12, 2/24. A changes no outcome in any variant. Remaining S2 misses: a slow backward fall (1.72 g peak) and forward falls with impact < 2.5 g. The only S2 false alarm source is kneel-lie (kneel, then lie on the side: 4.0 g, lying still). Files: `data/raw/2026-12-29_untethered_session4_block{2,3}_*.log`, `data/processed/2026-12-29_session4_block{2,3}_*`.
 - 2026-12-29: **Session 4 block 4 (untethered, S2).** 222.6 s, 100.0000 Hz, 0 gaps; 4 falls + stairs (down, marker, up; kept as one trial). 2 extra presses before trial 1 excluded. Peaks up to 9.34 g SVM, no axis at the +/-8 g limit. No board alarm. **Session 4 total (S2): 16 falls, 25 non-falls; board v2 2/16 falls, 0/25 FA.** Updated `data/processed/2026-12-29_rule-variants_S1-S2.txt`: B < 0.6 g → S1 8/16, 0/4; S2 11/16, 1/25. B < 0.7 g → S1 8/16, 1/4; S2 13/16, 1/25. No pre-impact check → S2 13/16, 2/25. A still changes nothing. S2 forward falls are the main miss (impact 2.1-2.9 g).
+- 2026-12-29: **Team decision: adopt rule option B, not A** (CLAUDE.md "Rule change adopted"). `LOWPOINT_G` to be set after the S3 session on 2026-12-30; firmware frozen after that. Not yet implemented in firmware. CLAUDE.md axis line updated (a_v = -ax, was a stale `az` placeholder note).
 - 2026-11-09: Wrote two new planning sections: "LCD: repair steps and fallback plan" (multimeter/continuity checks to try next, plus three fallback options — ship buzzer-only, get a replacement LCD-1602A, or swap to an I2C OLED — each with the explicit note that the buzzer alone already satisfies spec 03) and "Real fall-test protocol" (role assignment, calibrating `a_v` from a real standing measurement before any trial, the two-thirds/one-third tuning split, and how to compute and report sensitivity/specificity). Also fixed `CLAUDE.md`'s repo-layout entry for the skill file (it's `SKILL.md` at the repo root, not `.claude/skills/fall-band-spec-check/SKILL.md`, which never existed) and replaced the remaining "OLED" wording in `SKILL.md` with "LCD".
