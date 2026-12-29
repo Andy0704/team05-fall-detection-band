@@ -50,7 +50,7 @@ import tty
 
 import serial
 
-BAUD = 115200
+BAUD = 921600      # must match SERIAL_BAUD in firmware/include/config.h
 STAND_S = 5         # baseline standing still before the fall cue
 LIE_S = 12          # >= POST_IMPACT_SETTLE_MS (1 s) + INACTIVITY_MS (2 s), with margin
 SYNC_TOL_S = 1.0    # max distance between landing key and SVM peak

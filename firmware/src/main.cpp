@@ -12,6 +12,7 @@
 #include "config.h"
 #include "fall_detector.h"
 #include "pins.h"
+#include "session_log.h"
 
 #ifndef FIRMWARE_GIT_COMMIT
 #define FIRMWARE_GIT_COMMIT "unknown"
@@ -36,6 +37,12 @@ static QueueHandle_t g_logQueue;
 // the simple option here (CLAUDE.md code rule 7).
 static volatile SensorState g_latestState = SensorState::MONITORING;
 static volatile bool g_resetRequested = false;
+
+// outputTask -> logTask requests for the on-board session log
+// (session_log.h), and the save result back (0 none, 1 ok, 2 failed).
+static volatile bool g_markerRequested = false;
+static volatile bool g_saveRequested = false;
+static volatile uint8_t g_saveResult = 0;
 
 void scanI2cBus() {
   Serial.println("I2C scan starting...");
@@ -131,11 +138,22 @@ void samplingTask(void *) {
 }
 
 // Lower-priority task. Serial is for debugging only (CLAUDE.md code rule 4);
-// this is not the on-device alarm output.
+// this is not the on-device alarm output. Also appends every sample to the
+// on-board session log (PSRAM) and saves it to flash on request.
 void logTask(void *) {
   SampleMsg msg;
   for (;;) {
     if (xQueueReceive(g_logQueue, &msg, portMAX_DELAY) == pdTRUE) {
+      const bool marker = g_markerRequested;
+      if (marker) g_markerRequested = false;
+      sessionLogAppend(msg.counter, msg.micros, msg.valid, msg.ax_g, msg.ay_g,
+                       msg.az_g, msg.state, marker);
+      if (g_saveRequested || sessionLogFull()) {
+        g_saveRequested = false;
+        g_saveResult = sessionLogSave() ? 1 : 2;
+      }
+      sessionLogHandleSerial();
+
       if (msg.valid) {
         Serial.printf("%lu,%lu,%.4f,%.4f,%.4f,%s\n", msg.counter, msg.micros,
                        msg.ax_g, msg.ay_g, msg.az_g,
@@ -166,6 +184,15 @@ bool debouncedButtonPressed(uint32_t nowMs) {
   return stable == LOW;
 }
 
+// Short confirmation beep (marker / save feedback, not the alarm). Only
+// called from outputTask, which may block briefly.
+void feedbackBeep(uint32_t ms) {
+  ledcWrite(BUZZER_PWM_CHANNEL, BUZZER_PWM_DUTY);
+  vTaskDelay(pdMS_TO_TICKS(ms));
+  ledcWrite(BUZZER_PWM_CHANNEL, 0);
+  vTaskDelay(pdMS_TO_TICKS(ms));
+}
+
 // Lower-priority task. Owns the LCD, buzzer, and cancel button. Polls
 // rather than blocks, per CLAUDE.md: "display and logging run in
 // lower-priority tasks fed by a queue" (here fed by g_latestState) and
@@ -185,10 +212,42 @@ void outputTask(void *) {
   SensorState lastShownState = SensorState::MONITORING;
   uint32_t lastDisplayUpdateMs = 0;
 
+  // Button press tracking for the session log: short press (no alarm) =
+  // trial marker, long press (no alarm) = save to flash. A press that
+  // starts during an alarm only cancels the alarm.
+  bool wasPressed = false;
+  bool pressDuringAlarm = false;
+  bool longPressFired = false;
+  uint32_t pressStartMs = 0;
+
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(OUTPUT_POLL_MS));
     const uint32_t nowMs = millis();
     const SensorState state = g_latestState;
+    const bool pressed = debouncedButtonPressed(nowMs);
+
+    if (pressed && !wasPressed) {
+      pressStartMs = nowMs;
+      pressDuringAlarm = alarmActive || state == SensorState::FALL_DETECTED;
+      longPressFired = false;
+    }
+    if (pressed && !pressDuringAlarm && !longPressFired &&
+        (nowMs - pressStartMs) >= BUTTON_LONG_PRESS_MS) {
+      longPressFired = true;
+      g_saveRequested = true;
+      feedbackBeep(SAVE_START_BEEP_MS);
+    }
+    if (!pressed && wasPressed && !pressDuringAlarm && !longPressFired) {
+      g_markerRequested = true;
+      feedbackBeep(FEEDBACK_BEEP_MS);
+    }
+    wasPressed = pressed;
+
+    if (g_saveResult != 0) {
+      const int beeps = (g_saveResult == 1) ? 2 : 5;  // 2 = saved, 5 = failed
+      g_saveResult = 0;
+      for (int i = 0; i < beeps; i++) feedbackBeep(FEEDBACK_BEEP_MS);
+    }
 
     if (!alarmActive && state == SensorState::FALL_DETECTED) {
       alarmActive = true;
@@ -202,7 +261,7 @@ void outputTask(void *) {
     }
 
     if (alarmActive) {
-      const bool cancelled = debouncedButtonPressed(nowMs);
+      const bool cancelled = pressed;
       const bool timedOut = (nowMs - alarmStartMs) >= (ALARM_TIMEOUT_S * 1000UL);
       if (cancelled || timedOut) {
         alarmActive = false;
@@ -231,17 +290,23 @@ void outputTask(void *) {
   }
 }
 
-void printLogHeader() {
-  Serial.printf(
-      "# sample_period_ms=%lu dlpf_cfg=0x%02X(44Hz) accel_fs_sel=0x%02X(+/-8g) "
-      "position=waist commit=%s build=%s %s\n",
-      (unsigned long)SAMPLE_PERIOD_MS, CONFIG_DLPF_44HZ, ACCEL_CONFIG_FS_SEL_8G,
-      FIRMWARE_GIT_COMMIT, __DATE__, __TIME__);
+// The "# ..." header line (CLAUDE.md code rule 5), shared by the live log
+// and every file saved by the on-board session log.
+void formatLogHeader(char *buf, size_t len) {
+  snprintf(buf, len,
+           "# sample_period_ms=%lu dlpf_cfg=0x%02X(44Hz) accel_fs_sel=0x%02X(+/-8g) "
+           "position=waist commit=%s build=%s %s",
+           (unsigned long)SAMPLE_PERIOD_MS, CONFIG_DLPF_44HZ,
+           ACCEL_CONFIG_FS_SEL_8G, FIRMWARE_GIT_COMMIT, __DATE__, __TIME__);
+}
+
+void printLogHeader(const char *header) {
+  Serial.println(header);
   Serial.println("counter,micros,ax,ay,az,state");
 }
 
 void setup() {
-  Serial.begin(115200);
+  Serial.begin(SERIAL_BAUD);
   delay(200); // let USB-CDC serial come up before first prints
 
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
@@ -259,7 +324,10 @@ void setup() {
   writeRegister(REG_ACCEL_CONFIG, ACCEL_CONFIG_FS_SEL_8G);
   writeRegister(REG_CONFIG, CONFIG_DLPF_44HZ);
 
-  printLogHeader();
+  char header[256];
+  formatLogHeader(header, sizeof(header));
+  sessionLogBegin(header);  // lists saved files; log keeps running if it fails
+  printLogHeader(header);
 
   g_logQueue = xQueueCreate(LOG_QUEUE_LENGTH, sizeof(SampleMsg));
 

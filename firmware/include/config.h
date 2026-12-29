@@ -100,3 +100,25 @@ constexpr uint8_t BUZZER_PWM_CHANNEL = 0;
 constexpr uint32_t BUZZER_PWM_FREQ_HZ = 2000;
 constexpr uint8_t BUZZER_PWM_RESOLUTION_BITS = 8;
 constexpr uint32_t BUZZER_PWM_DUTY = 128; // ~50% of 2^8, first guess
+
+// On-board session log for untethered trials (firmware/src/session_log.cpp,
+// diagnosis doc 2026-11-17 section 6 D). Logging only: the fall rule and
+// the alarm are unchanged.
+
+// Design choice: 60 min at 100 Hz. 16 bytes per sample = 5.76 MB of the
+// 8 MB PSRAM; one full buffer also fits the 7.2 MB LittleFS partition
+// (large_spiffs_16MB.csv). Recording stops (and auto-saves) when full.
+constexpr uint32_t SESSION_LOG_MAX_SAMPLES = 360000;
+
+// Design choice: holding the button this long (when no alarm is active)
+// saves the PSRAM buffer to flash. A shorter press writes a trial marker.
+constexpr uint32_t BUTTON_LONG_PRESS_MS = 3000;
+
+// Design choice: confirmation beeps for marker / save (not the alarm).
+constexpr uint32_t FEEDBACK_BEEP_MS = 80;
+constexpr uint32_t SAVE_START_BEEP_MS = 400;
+
+// Design choice: Serial speed. Dumping a full 60-min log (~18 MB of CSV
+// text) takes about 3.5 min at 921600 baud versus about 26 min at 115200.
+// Must match monitor_speed in platformio.ini and BAUD in tools/*.py.
+constexpr uint32_t SERIAL_BAUD = 921600;

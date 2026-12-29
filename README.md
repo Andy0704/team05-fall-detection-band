@@ -27,7 +27,7 @@ VS Code / PlatformIO Home); sources are in `firmware/src` and `firmware/include`
 ```
 pio run                                    # build
 pio run -t upload --upload-port <port>     # flash
-pio device monitor -p <port> -b 115200     # view Serial output (debug only)
+pio device monitor -p <port> -b 921600     # view Serial output (debug only)
 ```
 
 ## Repo layout
