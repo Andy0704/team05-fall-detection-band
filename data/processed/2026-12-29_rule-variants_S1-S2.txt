@@ -1,0 +1,7 @@
+variant                                     S1 falls   S1 FA  S2 falls   S2 FA  S2 false alarms / S2 missed falls
+v2 (board firmware)                           0/16     0/4      2/12     0/24   FA:- | missed:backward,right,left,forward,left,forward,right,backward,forward,left
+no pre-impact check, timeout 10 s             8/16     1/4     10/12     2/24   FA:kneel-lie,kneel-lie | missed:backward,forward
+B lowpoint<0.6 g/1 s, timeout 10 s            8/16     0/4      8/12     1/24   FA:kneel-lie | missed:backward,left,forward,forward
+B lowpoint<0.7 g/1 s, timeout 10 s            8/16     1/4     10/12     1/24   FA:kneel-lie | missed:backward,forward
+A(own ref)+B 0.6 g, timeout 10 s              8/16     0/4      8/12     1/24   FA:kneel-lie | missed:backward,left,forward,forward
+A(own ref), no pre-impact, timeout 10 s       8/16     1/4     10/12     2/24   FA:kneel-lie,kneel-lie | missed:backward,forward

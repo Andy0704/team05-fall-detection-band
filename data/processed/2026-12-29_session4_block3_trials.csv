@@ -1,0 +1,13 @@
+trial,activity,subject,expected,counter_start,counter_end,notes
+1,fall-right,S2,fall,1619,5559,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2); board alarm (FALL_DETECTED) live"
+2,jump,S2,no_alarm,5560,7532,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
+3,fall-backward,S2,fall,7533,10906,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
+4,sit-down,S2,no_alarm,10907,12842,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
+5,fall-forward,S2,fall,12843,16535,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
+6,lie-down,S2,no_alarm,16536,19992,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
+7,fall-left,S2,fall,19993,23558,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
+8,bend-pick,S2,no_alarm,23559,25677,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
+9,sit-floor,S2,no_alarm,25678,28148,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
+10,lie-down,S2,no_alarm,28149,31691,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
+11,walk,S2,no_alarm,31692,45575,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
+12,stand-still,S2,no_alarm,45576,49454,"window = marker .. next marker - 1 (built by tools/dump_flash_logs.py; board file log_2.bin, log_1.bin was block 2)"
