@@ -1,0 +1,6 @@
+trial,activity,subject,expected,counter_start,counter_end,notes
+1,fall-forward,S2,fall,1309,5072,8 markers for 5 planned trials: markers 1-2 (counters 420 and 508) are extra presses before the first trial (no activity in their windows); not trials
+2,fall-backward,S2,fall,5073,8277,
+3,fall-left,S2,fall,8278,11576,
+4,fall-right,S2,fall,11577,16276,
+5,stairs,S2,no_alarm,16277,22266,down (16277-19046) then up (19047-22266); the marker at 19047 between them was pressed on purpose (operator); kept as one planned trial

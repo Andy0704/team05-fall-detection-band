@@ -23,6 +23,8 @@ SESSIONS = [
      "data/processed/2026-12-29_session4_block2_trials.csv", None),
     ("S2", "data/raw/2026-12-29_untethered_session4_block3_log_2.log",
      "data/processed/2026-12-29_session4_block3_trials.csv", None),
+    ("S2", "data/raw/2026-12-29_untethered_session4_block4_log_1.log",
+     "data/processed/2026-12-29_session4_block4_trials.csv", None),
 ]
 S2_REF = dict(standing_ref_x=-0.901, standing_ref_y=0.002, standing_ref_z=-0.252)  # block 1 trial 1
 S1_REF = dict(standing_ref_x=-0.932, standing_ref_y=0.061, standing_ref_z=0.269)   # 2026-11-17 axis-verify
