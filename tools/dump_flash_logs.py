@@ -36,14 +36,19 @@ import serial
 BAUD = 921600  # must match SERIAL_BAUD in firmware/include/config.h
 
 
-def read_until(ser, token, timeout_s):
+def read_until(ser, token, idle_s, max_s):
+    """Read until token appears, nothing arrives for idle_s, or max_s total.
+
+    The board streams live samples all the time, so "data is flowing" alone
+    must never keep this waiting: max_s is a hard limit.
+    """
     buf = bytearray()
-    t_end = time.time() + timeout_s
-    while time.time() < t_end:
+    t0 = last = time.time()
+    while time.time() - last < idle_s and time.time() - t0 < max_s:
         chunk = ser.read(65536)
         if chunk:
             buf += chunk
-            t_end = max(t_end, time.time() + 5)  # keep going while data flows
+            last = time.time()
             if token in buf:
                 return bytes(buf)
     return bytes(buf)
@@ -61,10 +66,10 @@ def main():
     ser = serial.Serial(a.port, BAUD, timeout=0.2)
     # Opening the port may reset the board; saved files are in flash, so
     # that is fine. Wait for the boot listing, then ask for a dump.
-    read_until(ser, b"# stored files:", 8)
+    read_until(ser, b"# stored files:", 3, 3)  # boot listing, if it reset
     ser.reset_input_buffer()
     ser.write(b"D")
-    raw = read_until(ser, b"# DUMP DONE", 30)
+    raw = read_until(ser, b"# DUMP DONE", 10, 15 * 60)  # 60-min log ~3.5 min
     if b"# DUMP DONE" not in raw:
         sys.exit("ERROR: no '# DUMP DONE' from the board (is the firmware flashed? wrong port?)")
 
@@ -110,7 +115,7 @@ def main():
         if not all_ok:
             sys.exit("Not erasing: a line-count check failed.")
         ser.write(b"E")
-        print(read_until(ser, b"# ERASED", 10).decode(errors="replace").strip().splitlines()[-1])
+        print(read_until(ser, b"# ERASED", 10, 20).decode(errors="replace").strip().splitlines()[-1])
 
 
 if __name__ == "__main__":

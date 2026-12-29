@@ -101,7 +101,8 @@ bool sessionLogBegin(const char *header) {
   g_buf = static_cast<LogRecord *>(
       ps_malloc(SESSION_LOG_MAX_SAMPLES * sizeof(LogRecord)));
   if (g_buf == nullptr) {
-    Serial.println("# WARNING: PSRAM buffer allocation failed, on-board log off");
+    Serial.printf("# WARNING: PSRAM buffer allocation failed (PSRAM size %u, free %u), "
+                  "on-board log off\n", (unsigned)ESP.getPsramSize(), (unsigned)ESP.getFreePsram());
     return false;
   }
   if (!LittleFS.begin(true)) {  // format on first use
