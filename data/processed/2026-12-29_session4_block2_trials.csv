@@ -1,0 +1,12 @@
+trial,activity,subject,expected,counter_start,counter_end,notes
+1,fall-left,S2,fall,5439,9413,13 markers for 11 planned trials: marker 1 (counter 2804) is an accidental press confirmed by the operator (no activity in its 26 s window); not a trial
+2,sit-down,S2,no_alarm,9414,11771,
+3,fall-forward,S2,fall,11772,15681,
+4,lie-down,S2,no_alarm,15682,19114,
+5,fall-backward,S2,fall,19115,22522,board alarm (FALL_DETECTED) live; cancelled by button
+6,bend-pick,S2,no_alarm,22523,24416,
+7,fall-right,S2,fall,24417,28314,
+8,sit-floor,S2,no_alarm,28315,31643,accidental extra marker at counter 29298 during the sit (operator); window spans both markers
+9,jump,S2,no_alarm,31644,34182,
+10,kneel-lie,S2,no_alarm,34183,38144,
+11,sit-down,S2,no_alarm,38145,40535,
