@@ -5,6 +5,14 @@ Usage:
   python3 tools/simulate_rule.py <log> [--sheet trials.csv] [--labels labels.csv]
                                  [--rule v2|v1] [--freefall-min-ms 50] [...]
 
+--tilt-ref standing   (what-if "A", NOT in firmware): tilt = angle between
+    the current acceleration and the measured standing gravity vector
+    (--standing-ref-x/y/z) instead of the angle to -ax.
+--pre-impact lowpoint (what-if "B", NOT in firmware): replace the free-fall
+    duration test (FREE_FALL / IMPACT_WAIT) with "SVM was below
+    --lowpoint-g at some sample within --lowpoint-window-ms before the
+    impact sample". One timestamp, no buffer.
+
 --rule v2 (default) mirrors firmware/src/fall_detector.cpp as of
 2026-11-17 (free-fall -> impact -> SETTLE -> lying still with tilt).
 --rule v1 is the previous rule (tilt at impact, still check seeded with the
@@ -37,6 +45,14 @@ DEFAULTS = dict(
     inactivity_svm_dev_g=0.15,
     inactivity_timeout_ms=6000,
     standing_svm_g=1.0,
+    # what-if A: mean of data/raw/2026-11-17_onbody-pilot/
+    # 2026-11-17_standing-still_axis-verify.log (diagnosis doc section 6 A)
+    standing_ref_x=-0.932,
+    standing_ref_y=0.061,
+    standing_ref_z=0.269,
+    # what-if B: first guesses, to be tuned on the tuning set only
+    lowpoint_g=0.7,
+    lowpoint_window_ms=1000,
 )
 
 
@@ -45,12 +61,28 @@ def tilt_deg(ax, ay, az, svm):
     return math.degrees(math.acos(ratio))
 
 
+def tilt_deg_ref(ax, ay, az, svm, p):
+    """What-if A: angle between (ax, ay, az) and the standing reference."""
+    rx, ry, rz = p["standing_ref_x"], p["standing_ref_y"], p["standing_ref_z"]
+    rn = math.sqrt(rx * rx + ry * ry + rz * rz)
+    ratio = (ax * rx + ay * ry + az * rz) / (svm * rn)
+    return math.degrees(math.acos(max(-1.0, min(1.0, ratio))))
+
+
 class Detector:
-    def __init__(self, p, rule, no_freefall=False):
+    def __init__(self, p, rule, no_freefall=False, tilt_ref="minus_ax",
+                 pre_impact="freefall"):
         self.p, self.rule, self.no_freefall = p, rule, no_freefall
+        self.tilt_ref, self.pre_impact = tilt_ref, pre_impact
         self.state = "MONITORING"
         self.t0 = self.t_imp = 0
         self.lo = self.hi = 0.0
+        self.t_low = None  # what-if B: micros of the last sample below lowpoint_g
+
+    def tilt(self, ax, ay, az, svm):
+        if self.tilt_ref == "standing":
+            return tilt_deg_ref(ax, ay, az, svm, self.p)
+        return tilt_deg(ax, ay, az, svm)
 
     def update(self, valid, ax, ay, az, us):
         p, S = self.p, self.state
@@ -60,6 +92,21 @@ class Detector:
             return self.state
         svm = math.sqrt(ax * ax + ay * ay + az * az)
         el = ((us - self.t0) & 0xFFFFFFFF) // 1000
+        if self.pre_impact == "lowpoint" and self.rule == "v2":
+            if S == "MONITORING":
+                # what-if B (not in firmware): impact counts only if a low
+                # point happened shortly before it
+                if svm > p["impact_threshold_g"]:
+                    if self.t_low is not None and \
+                            ((us - self.t_low) & 0xFFFFFFFF) // 1000 <= p["lowpoint_window_ms"]:
+                        self.state, self.t0, self.t_imp = "SETTLE", us, us
+                        return self.state
+                if svm < p["lowpoint_g"]:
+                    self.t_low = us
+                return self.state
+            if S in ("FREE_FALL", "IMPACT_WAIT"):
+                self.state = "MONITORING"
+                return self.state
         if S == "MONITORING":
             if self.no_freefall and self.rule == "v2":
                 # what-if only (not in firmware): impact alone starts the sequence
@@ -104,7 +151,7 @@ class Detector:
                     self.lo = self.hi = svm
                 elif el >= p["inactivity_ms"]:
                     self.state = ("FALL_DETECTED"
-                                  if tilt_deg(ax, ay, az, svm) > p["tilt_threshold_deg"]
+                                  if self.tilt(ax, ay, az, svm) > p["tilt_threshold_deg"]
                                   else "MONITORING")
                     return self.state
                 if ((us - self.t_imp) & 0xFFFFFFFF) // 1000 > p["inactivity_timeout_ms"]:
@@ -152,13 +199,17 @@ def main():
     ap.add_argument("--rule", choices=["v1", "v2"], default="v2")
     ap.add_argument("--no-freefall", action="store_true",
                     help="what-if (v2 only, NOT in firmware): skip the free-fall stage")
+    ap.add_argument("--tilt-ref", choices=["minus_ax", "standing"], default="minus_ax",
+                    help="what-if A (v2 only, NOT in firmware): standing-reference tilt")
+    ap.add_argument("--pre-impact", choices=["freefall", "lowpoint"], default="freefall",
+                    help="what-if B (v2 only, NOT in firmware): recent low point before impact")
     for k, v in DEFAULTS.items():
         ap.add_argument("--" + k.replace("_", "-"), type=type(v), default=v)
     a = ap.parse_args()
     p = {k: getattr(a, k) for k in DEFAULTS}
 
     rows = load(a.log)
-    det = Detector(p, a.rule, a.no_freefall)
+    det = Detector(p, a.rule, a.no_freefall, a.tilt_ref, a.pre_impact)
     sim = {}
     agree = 0
     reached = set()
@@ -169,7 +220,10 @@ def main():
         agree += (s == logged)
         if s == "FALL_DETECTED":
             det.state = "MONITORING"  # emulate cancel / reset()
-    print(f"log: {a.log}  rule: {a.rule}{' +no-freefall (what-if)' if a.no_freefall else ''}  samples: {len(rows)}")
+    extras = (" +no-freefall" if a.no_freefall else "") + \
+             (" +A(tilt-ref=standing)" if a.tilt_ref == "standing" else "") + \
+             (" +B(pre-impact=lowpoint)" if a.pre_impact == "lowpoint" else "")
+    print(f"log: {a.log}  rule: {a.rule}{extras + ' (what-if)' if extras else ''}  samples: {len(rows)}")
     print("params: " + " ".join(f"{k}={v}" for k, v in p.items()))
     print(f"agreement with logged state column: {agree}/{len(rows)} "
           f"({100.0 * agree / len(rows):.2f}%)  [meaningful only for logs from the same rule]")

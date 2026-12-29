@@ -12,8 +12,12 @@ The course has no written exams. Assessment is this group project only:
 | Date | Deliverable | Format |
 |---|---|---|
 | Thu 5 Nov | Proposal | Word + PDF |
-| Thu 19 Nov | Progress deliverable | PowerPoint |
-| Thu 3 Dec | Demo Day | Word + PowerPoint |
+| Thu 19 Nov | Progress deliverable | PowerPoint (submitted) |
+| ~~Thu 3 Dec~~ | ~~Demo Day~~ cancelled | replaced by the final submission below |
+| Thu 31 Dec 2026, 23:59 | Progress report 2 (goals, methods, latest results, next steps) | PowerPoint (made by a classmate) |
+| Thu 7 Jan 2027, 23:59 | Final submission on Moodle: `Team05_FinalProject.zip` | See `Embedded_System_Final_Project_Submission_Guidelines.pdf` |
+
+Final ZIP (≤ 200 MB, videos NOT inside): `Team05_Video_Link.pdf` (two Google Drive MP4 links: 3–5 min demo video with six scenes — intro, device, normal use, event → output uncut, non-event, sensor fault by pulling SDA; and a 10-min uncut run with a phone stopwatch), `Team05_Source/` (PlatformIO project without `.pio`, README with wiring/build/library versions, raw 10-min log + analysis script, `FAULT_TABLE.md` with before/after logs, `AI_USAGE.md`), `Team05_Architecture.pdf` (1–2 pages), `Team05_Slides.pptx` + `.pdf` (≤ 10 slides). **Both videos, the 10-min log and the submitted code must come from the same firmware** — re-run the 10 minutes if the firmware changes. Rubric: videos 25, source 25, architecture 25, specs 15, slides 10.
 
 Deliverables and code comments are in English. Team discussion may be in Traditional Chinese.
 

@@ -1,0 +1,22 @@
+variant                          | s2 falls  s2 FA(down) | s3 falls  s3 FA(sit,lie) | s3 missed
+v2 firmware                      | 0/8       0/2        | 0/8       0/2           | 1b,2r,3l,4f,5b,6r,7l,8f
+A+B lp<0.5g win500 to6s          | 0/8       0/2        | 4/8       0/2           | 4f,5b,6r,8f
+A+B lp<0.5g win500 to10s         | 0/8       0/2        | 4/8       0/2           | 4f,5b,6r,8f
+A+B lp<0.5g win1000 to6s         | 0/8       0/2        | 5/8       0/2           | 4f,5b,8f
+A+B lp<0.5g win1000 to10s        | 0/8       0/2        | 5/8       0/2           | 4f,5b,8f
+A+B lp<0.6g win500 to6s          | 1/8       0/2        | 4/8       0/2           | 4f,5b,6r,8f
+A+B lp<0.6g win500 to10s         | 1/8       0/2        | 4/8       0/2           | 4f,5b,6r,8f
+A+B lp<0.6g win1000 to6s         | 2/8       0/2        | 5/8       0/2           | 4f,5b,8f
+A+B lp<0.6g win1000 to10s        | 2/8       0/2        | 6/8       0/2           | 4f,8f
+A+B lp<0.65g win500 to6s         | 1/8       0/2        | 4/8       0/2           | 4f,5b,6r,8f
+A+B lp<0.65g win500 to10s        | 1/8       0/2        | 4/8       1/2           | 4f,5b,6r,8f
+A+B lp<0.65g win1000 to6s        | 2/8       0/2        | 5/8       0/2           | 4f,5b,8f
+A+B lp<0.65g win1000 to10s       | 2/8       0/2        | 6/8       1/2           | 4f,8f
+A+B lp<0.7g win500 to6s          | 1/8       0/2        | 5/8       0/2           | 4f,5b,8f
+A+B lp<0.7g win500 to10s         | 1/8       0/2        | 5/8       1/2           | 4f,5b,8f
+A+B lp<0.7g win1000 to6s         | 2/8       0/2        | 5/8       0/2           | 4f,5b,8f
+A+B lp<0.7g win1000 to10s        | 2/8       0/2        | 6/8       1/2           | 4f,8f
+B only lp<0.6g win1000 to6s      | 2/8       0/2        | 5/8       0/2           | 4f,5b,8f
+B only lp<0.6g win1000 to10s     | 2/8       0/2        | 6/8       0/2           | 4f,8f
+B only lp<0.7g win1000 to6s      | 2/8       0/2        | 5/8       0/2           | 4f,5b,8f
+B only lp<0.7g win1000 to10s     | 2/8       0/2        | 6/8       1/2           | 4f,8f
