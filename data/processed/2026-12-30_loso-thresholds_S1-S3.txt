@@ -1,0 +1,48 @@
+Leave-one-subject-out: thresholds fitted on the other subjects (lying-ending trials only)
+
+test S1: fitted on 27 falls / 12 non-falls -> RATE_THRESHOLD_DPS = 128 deg/s, LOWPOINT_G = 0.55 g
+    B  low point (dist.)   falls  6/16  false alarms  0/4 
+    C  fast turn (dist.)   falls  4/16  false alarms  0/4 
+    B or C                 falls  7/16  false alarms  0/4 
+    B and C                falls  0/16  false alarms  0/4 
+test S2: fitted on 24 falls / 7 non-falls -> RATE_THRESHOLD_DPS = 132 deg/s, LOWPOINT_G = 0.48 g
+    B  low point (dist.)   falls  7/16  false alarms  0/25
+    C  fast turn (dist.)   falls 10/16  false alarms  0/25
+    B or C                 falls 11/16  false alarms  0/25
+    B and C                falls  1/16  false alarms  0/25
+test S3: fitted on 27 falls / 7 non-falls -> RATE_THRESHOLD_DPS = 110 deg/s, LOWPOINT_G = 0.57 g
+    B  low point (dist.)   falls  9/12  false alarms  1/23
+    C  fast turn (dist.)   falls 12/12  false alarms  1/23
+    B or C                 falls 12/12  false alarms  1/23
+    B and C                falls  5/12  false alarms  0/23
+
+Pooled over the left-out subjects (each subject tested once, never with its own data):
+    B  low point (dist.)   falls 22/44 (50%)  false alarms  1/52 (2%)
+    C  fast turn (dist.)   falls 26/44 (59%)  false alarms  1/52 (2%)
+    B or C                 falls 30/44 (68%)  false alarms  1/52 (2%)
+    B and C                falls  6/44 (14%)  false alarms  0/52 (0%)
+
+Fit on all subjects (39 falls / 13 non-falls ending lying): RATE_THRESHOLD_DPS = 124 deg/s, LOWPOINT_G = 0.54 g
+    rate lognormal: falls mu=5.03 sd=0.46 (median 154 deg/s), non-falls mu=4.52 sd=0.24 (median 92 deg/s)
+    low point normal: falls mean 0.44 sd 0.16 g, non-falls mean 0.64 sd 0.15 g
+
+--- All-subject fit (124 deg/s, 0.54 g), B or C, timeout 10 s: tuning-set performance (optimistic, NOT a result) ---
+  S1: falls 8/16, false alarms 0/4
+  S2: falls 12/16, false alarms 0/25
+  S3: falls 12/12, false alarms 1/23
+  ALL: falls 32/44, false alarms 1/52
+  missed falls:
+    S1 fall-backward tilt_lie  58.1 rate  126 peak 2.20 low 0.67
+    S1 fall-right    tilt_lie  50.7 rate   74 peak 3.95 low 0.24
+    S1 fall-left     tilt_lie  84.0 rate  108 peak 5.96 low 0.59
+    S1 fall-forward  tilt_lie  36.9 rate  111 peak 2.56 low 0.27
+    S1 fall-backward tilt_lie  66.5 rate   35 peak 1.92 low 0.72
+    S1 fall-forward  tilt_lie  34.4 rate   79 peak 2.56 low 0.41
+    S1 fall-backward tilt_lie  82.9 rate   78 peak 3.77 low 0.60
+    S1 fall-forward  tilt_lie  60.5 rate  179 peak 4.69 low 0.06
+    S2 fall-backward tilt_lie  56.8 rate   90 peak 1.72 low 0.50
+    S2 fall-left     tilt_lie  73.1 rate  123 peak 6.36 low 0.63
+    S2 fall-left     tilt_lie  80.5 rate   90 peak 4.11 low 0.55
+    S2 fall-forward  tilt_lie  89.4 rate  109 peak 2.12 low 0.55
+  false alarms:
+    S3 kneel-lie     rate  144 peak 2.76 low 0.30

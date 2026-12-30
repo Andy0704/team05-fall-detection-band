@@ -13,6 +13,14 @@ Usage:
     --lowpoint-g at some sample within --lowpoint-window-ms before the
     impact sample". One timestamp, no buffer.
 
+--pre-impact rate     (what-if "C", NOT in firmware): the sequence starts when
+    the trunk turns fast: tilt (from the --tilt-smooth-n moving-average
+    acceleration) changes by more than --rate-threshold-dps over the last
+    --rate-span-n samples. No impact threshold.
+--pre-impact lowpoint_or_rate: start on B (impact + recent low point) OR C.
+--pre-impact lowpoint_and_rate: start on B only if the trunk also turned
+    faster than --rate-threshold-dps within the last --lowpoint-window-ms.
+
 --rule v2 (default) mirrors firmware/src/fall_detector.cpp as of
 2026-11-17 (free-fall -> impact -> SETTLE -> lying still with tilt).
 --rule v1 is the previous rule (tilt at impact, still check seeded with the
@@ -53,6 +61,10 @@ DEFAULTS = dict(
     # what-if B: first guesses, to be tuned on the tuning set only
     lowpoint_g=0.7,
     lowpoint_window_ms=1000,
+    # what-if C: design choices / to be set from the tuning set only
+    rate_threshold_dps=110.0,
+    rate_span_n=30,      # 0.3 s at 100 Hz
+    tilt_smooth_n=20,    # 0.2 s moving average of the acceleration
 )
 
 
@@ -78,6 +90,32 @@ class Detector:
         self.t0 = self.t_imp = 0
         self.lo = self.hi = 0.0
         self.t_low = None  # what-if B: micros of the last sample below lowpoint_g
+        self.acc_buf = []  # what-if C: last tilt_smooth_n samples (ax, ay, az)
+        self.tilt_hist = []  # what-if C: last rate_span_n + 1 smoothed tilts
+        self.t_fast = None  # what-if C: micros of the last fast-turn sample
+
+    def fast_turn(self, ax, ay, az):
+        """What-if C: update the smoothed tilt history; True if the trunk
+        turned faster than rate_threshold_dps over the last rate_span_n samples."""
+        p = self.p
+        self.acc_buf.append((ax, ay, az))
+        if len(self.acc_buf) > p["tilt_smooth_n"]:
+            self.acc_buf.pop(0)
+        n = len(self.acc_buf)
+        mx = sum(b[0] for b in self.acc_buf) / n
+        my = sum(b[1] for b in self.acc_buf) / n
+        mz = sum(b[2] for b in self.acc_buf) / n
+        norm = math.sqrt(mx * mx + my * my + mz * mz)
+        if norm <= 0:
+            return False
+        t = math.degrees(math.acos(max(-1.0, min(1.0, -mx / norm))))
+        self.tilt_hist.append(t)
+        if len(self.tilt_hist) > p["rate_span_n"] + 1:
+            self.tilt_hist.pop(0)
+        if len(self.tilt_hist) <= p["rate_span_n"]:
+            return False
+        rate = abs(self.tilt_hist[-1] - self.tilt_hist[0]) / (p["rate_span_n"] / 100.0)
+        return rate > p["rate_threshold_dps"]
 
     def tilt(self, ax, ay, az, svm):
         if self.tilt_ref == "standing":
@@ -92,6 +130,27 @@ class Detector:
             return self.state
         svm = math.sqrt(ax * ax + ay * ay + az * az)
         el = ((us - self.t0) & 0xFFFFFFFF) // 1000
+        uses_rate = self.pre_impact in ("rate", "lowpoint_or_rate", "lowpoint_and_rate")
+        fast = self.fast_turn(ax, ay, az) if uses_rate else False
+        if fast:
+            self.t_fast = us
+        if uses_rate and self.rule == "v2":
+            if S == "MONITORING":
+                lp_ok = svm > p["impact_threshold_g"] and self.t_low is not None and \
+                    ((us - self.t_low) & 0xFFFFFFFF) // 1000 <= p["lowpoint_window_ms"]
+                recent_fast = self.t_fast is not None and \
+                    ((us - self.t_fast) & 0xFFFFFFFF) // 1000 <= p["lowpoint_window_ms"]
+                go = {"rate": fast,
+                      "lowpoint_or_rate": lp_ok or fast,
+                      "lowpoint_and_rate": lp_ok and recent_fast}[self.pre_impact]
+                if svm < p["lowpoint_g"]:
+                    self.t_low = us
+                if go:
+                    self.state, self.t0, self.t_imp = "SETTLE", us, us
+                return self.state
+            if S in ("FREE_FALL", "IMPACT_WAIT"):
+                self.state = "MONITORING"
+                return self.state
         if self.pre_impact == "lowpoint" and self.rule == "v2":
             if S == "MONITORING":
                 # what-if B (not in firmware): impact counts only if a low
@@ -201,7 +260,8 @@ def main():
                     help="what-if (v2 only, NOT in firmware): skip the free-fall stage")
     ap.add_argument("--tilt-ref", choices=["minus_ax", "standing"], default="minus_ax",
                     help="what-if A (v2 only, NOT in firmware): standing-reference tilt")
-    ap.add_argument("--pre-impact", choices=["freefall", "lowpoint"], default="freefall",
+    ap.add_argument("--pre-impact", choices=["freefall", "lowpoint", "rate", "lowpoint_or_rate",
+                                             "lowpoint_and_rate"], default="freefall",
                     help="what-if B (v2 only, NOT in firmware): recent low point before impact")
     for k, v in DEFAULTS.items():
         ap.add_argument("--" + k.replace("_", "-"), type=type(v), default=v)
@@ -222,7 +282,7 @@ def main():
             det.state = "MONITORING"  # emulate cancel / reset()
     extras = (" +no-freefall" if a.no_freefall else "") + \
              (" +A(tilt-ref=standing)" if a.tilt_ref == "standing" else "") + \
-             (" +B(pre-impact=lowpoint)" if a.pre_impact == "lowpoint" else "")
+             (f" +pre-impact={a.pre_impact}" if a.pre_impact != "freefall" else "")
     print(f"log: {a.log}  rule: {a.rule}{extras + ' (what-if)' if extras else ''}  samples: {len(rows)}")
     print("params: " + " ".join(f"{k}={v}" for k, v in p.items()))
     print(f"agreement with logged state column: {agree}/{len(rows)} "

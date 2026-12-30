@@ -72,18 +72,25 @@ def run(subject, log, sheet, labels, ov, tilt_ref, pre, nofree):
 
 
 SUBJECTS = sorted({s[0] for s in SESSIONS})
-print(f"{'variant':<42} " + " ".join(f"{s+' falls':>10} {s+' FA':>7}" for s in SUBJECTS) + "   misses / false alarms (all subjects)")
-for name, ov, tr, pre, nf in VARIANTS:
-    tot = {s: [0, 0, 0, 0] for s in SUBJECTS}
-    fa, miss = [], []
-    for subj, log, sheet, labels in SESSIONS:
-        for act, d in run(subj, log, sheet, labels, ov, tr, pre, nf):
-            t = tot[subj]
-            if act.startswith("fall"):
-                t[1] += 1; t[0] += d
-                if not d: miss.append(f"{subj}:{act[5:]}")
-            else:
-                t[3] += 1; t[2] += d
-                if d: fa.append(f"{subj}:{act}")
-    cols = " ".join(f"{tot[s][0]:>5}/{tot[s][1]:<4} {tot[s][2]:>3}/{tot[s][3]:<3}" for s in SUBJECTS)
-    print(f"{name:<42} {cols}   missed: {','.join(miss) or '-'} | FA: {','.join(fa) or '-'}")
+
+
+def main():
+    print(f"{'variant':<42} " + " ".join(f"{s+' falls':>10} {s+' FA':>7}" for s in SUBJECTS) + "   misses / false alarms (all subjects)")
+    for name, ov, tr, pre, nf in VARIANTS:
+        tot = {s: [0, 0, 0, 0] for s in SUBJECTS}
+        fa, miss = [], []
+        for subj, log, sheet, labels in SESSIONS:
+            for act, d in run(subj, log, sheet, labels, ov, tr, pre, nf):
+                t = tot[subj]
+                if act.startswith("fall"):
+                    t[1] += 1; t[0] += d
+                    if not d: miss.append(f"{subj}:{act[5:]}")
+                else:
+                    t[3] += 1; t[2] += d
+                    if d: fa.append(f"{subj}:{act}")
+        cols = " ".join(f"{tot[s][0]:>5}/{tot[s][1]:<4} {tot[s][2]:>3}/{tot[s][3]:<3}" for s in SUBJECTS)
+        print(f"{name:<42} {cols}   missed: {','.join(miss) or '-'} | FA: {','.join(fa) or '-'}")
+
+
+if __name__ == "__main__":
+    main()
