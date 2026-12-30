@@ -1,0 +1,13 @@
+trial,activity,subject,expected,counter_start,counter_end,notes
+1,stand-still,S3,no_alarm,1138,5855,14 markers for 12 planned trials: markers 1-2 (counters 351 and 469) are extra presses before the first trial (no activity in their windows); not trials
+2,fall-backward,S3,fall,5856,9056,
+3,sit-down,S3,no_alarm,9057,11933,
+4,fall-right,S3,fall,11934,14389,
+5,jump,S3,no_alarm,14390,17364,
+6,fall-left,S3,fall,17365,20672,
+7,lie-down,S3,no_alarm,20673,23552,
+8,fall-forward,S3,fall,23553,30440,
+9,bend-pick,S3,no_alarm,30441,32786,
+10,sit-down,S3,no_alarm,32787,35199,
+11,kneel-lie,S3,no_alarm,35200,38291,
+12,jump,S3,no_alarm,38292,40345,

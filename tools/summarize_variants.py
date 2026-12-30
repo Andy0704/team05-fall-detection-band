@@ -25,9 +25,15 @@ SESSIONS = [
      "data/processed/2026-12-29_session4_block3_trials.csv", None),
     ("S2", "data/raw/2026-12-29_untethered_session4_block4_log_1.log",
      "data/processed/2026-12-29_session4_block4_trials.csv", None),
+    ("S3", "data/raw/2026-12-30_untethered_session5_block1_log_1.log",
+     "data/processed/2026-12-30_session5_block1_trials.csv", None),
 ]
-S2_REF = dict(standing_ref_x=-0.901, standing_ref_y=0.002, standing_ref_z=-0.252)  # block 1 trial 1
-S1_REF = dict(standing_ref_x=-0.932, standing_ref_y=0.061, standing_ref_z=0.269)   # 2026-11-17 axis-verify
+# Standing reference per subject (what-if A only): mean of a stand-still window.
+REFS = {
+    "S1": (-0.932, 0.061, 0.269),   # 2026-11-17_standing-still_axis-verify.log
+    "S2": (-0.901, 0.002, -0.252),  # session 4 block 1 trial 1
+    "S3": (-0.951, -0.086, 0.085),  # session 5 block 1 trial 1
+}
 
 VARIANTS = [
     ("v2 (board firmware)", {}, "minus_ax", "freefall", False),
@@ -45,7 +51,8 @@ def run(subject, log, sheet, labels, ov, tilt_ref, pre, nofree):
     if log not in cache:
         cache[log] = sr.load(log)
     p = dict(sr.DEFAULTS); p.update(ov)
-    p.update(S1_REF if subject == "S1" else S2_REF)
+    rx, ry, rz = REFS[subject]
+    p.update(standing_ref_x=rx, standing_ref_y=ry, standing_ref_z=rz)
     det = sr.Detector(p, "v2", nofree, tilt_ref, pre)
     hits = set()
     for c, us, valid, ax, ay, az, _ in cache[log]:
@@ -60,18 +67,19 @@ def run(subject, log, sheet, labels, ov, tilt_ref, pre, nofree):
     return out
 
 
-print(f"{'variant':<42} {'S1 falls':>9} {'S1 FA':>7} {'S2 falls':>9} {'S2 FA':>7}  S2 false alarms / S2 missed falls")
+SUBJECTS = sorted({s[0] for s in SESSIONS})
+print(f"{'variant':<42} " + " ".join(f"{s+' falls':>10} {s+' FA':>7}" for s in SUBJECTS) + "   misses / false alarms (all subjects)")
 for name, ov, tr, pre, nf in VARIANTS:
-    tot = {"S1": [0, 0, 0, 0], "S2": [0, 0, 0, 0]}
-    fa2, miss2 = [], []
+    tot = {s: [0, 0, 0, 0] for s in SUBJECTS}
+    fa, miss = [], []
     for subj, log, sheet, labels in SESSIONS:
         for act, d in run(subj, log, sheet, labels, ov, tr, pre, nf):
             t = tot[subj]
             if act.startswith("fall"):
                 t[1] += 1; t[0] += d
-                if subj == "S2" and not d: miss2.append(act[5:])
+                if not d: miss.append(f"{subj}:{act[5:]}")
             else:
                 t[3] += 1; t[2] += d
-                if subj == "S2" and d: fa2.append(act)
-    a, b = tot["S1"], tot["S2"]
-    print(f"{name:<42} {a[0]:>4}/{a[1]:<4} {a[2]:>3}/{a[3]:<3} {b[0]:>4}/{b[1]:<4} {b[2]:>3}/{b[3]:<3}  FA:{','.join(fa2) or '-'} | missed:{','.join(miss2) or '-'}")
+                if d: fa.append(f"{subj}:{act}")
+    cols = " ".join(f"{tot[s][0]:>5}/{tot[s][1]:<4} {tot[s][2]:>3}/{tot[s][3]:<3}" for s in SUBJECTS)
+    print(f"{name:<42} {cols}   missed: {','.join(miss) or '-'} | FA: {','.join(fa) or '-'}")
