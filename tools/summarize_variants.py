@@ -31,6 +31,8 @@ SESSIONS = [
      "data/processed/2026-12-30_session5_block2_trials.csv", None),
     ("S3", "data/raw/2026-12-30_untethered_session5_block3_log_1.log",
      "data/processed/2026-12-30_session5_block3_trials.csv", None),
+    ("S3", "data/raw/2026-12-30_untethered_session5_block4_log_1.log",
+     "data/processed/2026-12-30_session5_block4_trials.csv", None),
 ]
 # Standing reference per subject (what-if A only): mean of a stand-still window.
 REFS = {

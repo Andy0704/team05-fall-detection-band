@@ -95,3 +95,8 @@ S3,data/raw/2026-12-30_untethered_session5_block3_log_1.log,9,sit-floor,0,22492,
 S3,data/raw/2026-12-30_untethered_session5_block3_log_1.log,10,lie-down,0,25234,2.614,0.697,81.779,0.680,90.230
 S3,data/raw/2026-12-30_untethered_session5_block3_log_1.log,11,walk,0,34471,2.360,0.252,7.082,9.900,43.685
 S3,data/raw/2026-12-30_untethered_session5_block3_log_1.log,12,stand-still,0,44811,1.009,0.936,8.510,9.900,2.611
+S3,data/raw/2026-12-30_untethered_session5_block4_log_1.log,1,fall-forward,1,2312,6.224,0.508,105.564,0.190,219.821
+S3,data/raw/2026-12-30_untethered_session5_block4_log_1.log,2,fall-backward,1,5348,4.573,0.358,82.255,0.120,338.154
+S3,data/raw/2026-12-30_untethered_session5_block4_log_1.log,3,fall-left,1,8222,5.803,0.550,63.121,0.130,244.332
+S3,data/raw/2026-12-30_untethered_session5_block4_log_1.log,4,fall-right,1,11295,4.703,0.417,82.452,0.180,212.813
+S3,data/raw/2026-12-30_untethered_session5_block4_log_1.log,5,stairs,0,15058,3.869,0.494,7.613,9.900,85.234
