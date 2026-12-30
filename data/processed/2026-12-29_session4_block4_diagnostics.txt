@@ -1,0 +1,51 @@
+# Session 4 block 4 (untethered, subject S2, firmware 75d91df). Trial windows: data/processed/2026-12-29_session4_block4_trials.csv
+# python3 tools/analyze_log.py data/raw/2026-12-29_untethered_session4_block4_log_1.log
+source file: data/raw/2026-12-29_untethered_session4_block4_log_1.log
+rows parsed: 22266
+counter range: 1 -> 22266 (22265 intervals)
+elapsed: 222.649999 s
+measured rate: 100.0000 Hz
+gaps: 0 (missing ticks: 0)
+drop rate: 0.000000%
+
+# python3 tools/analyze_trials.py data/raw/2026-12-29_untethered_session4_block4_log_1.log data/processed/2026-12-29_session4_block4_trials.csv
+log: data/raw/2026-12-29_untethered_session4_block4_log_1.log
+sheet: data/processed/2026-12-29_session4_block4_trials.csv
+trial activity        peak_g  peak_c  ff_ms  min_g  tilt@pk  tilt_lie  lie_axis   states
+    1 fall-forward      2.12    2265      0   0.55     73.5      88.6  -y(-0.93)  MONITORING
+    2 fall-backward     7.47    5946      0   0.47     59.0      93.9  +z(+1.05)  MONITORING
+    3 fall-left         6.29    9161      0   0.50     36.8      94.0  -y(-0.87)  FREE_FALL|MONITORING
+    4 fall-right        9.34   12487      0   0.46     51.3      93.1  +y(+0.99)  MONITORING
+    5 stairs            2.75   18525      0   0.44     10.8       5.5  -x(-0.95)  FREE_FALL|MONITORING
+
+rule: free-fall < 0.4 g for >= 50 ms -> impact > 2.5 g -> tilt > 60.0 deg -> still 2 s
+
+# simulate_rule.py variants (tuning set). S2 standing reference from block 1 trial 1: -0.901 0.002 -0.252
+## simulate_rule.py (firmware v2)
+agreement with logged state column: 22266/22266 (100.00%)  [meaningful only for logs from the same rule]
+  1 fall-forward  no
+  2 fall-backward no
+  3 fall-left     no
+  4 fall-right    no
+  5 stairs        no
+## simulate_rule.py --no-freefall --inactivity-timeout-ms 10000
+agreement with logged state column: 19493/22266 (87.55%)  [meaningful only for logs from the same rule]
+  1 fall-forward  no
+  2 fall-backward YES
+  3 fall-left     YES
+  4 fall-right    YES
+  5 stairs        no
+## simulate_rule.py --pre-impact lowpoint --lowpoint-g 0.6 --inactivity-timeout-ms 10000
+agreement with logged state column: 19493/22266 (87.55%)  [meaningful only for logs from the same rule]
+  1 fall-forward  no
+  2 fall-backward YES
+  3 fall-left     YES
+  4 fall-right    YES
+  5 stairs        no
+## simulate_rule.py --pre-impact lowpoint --lowpoint-g 0.7 --inactivity-timeout-ms 10000
+agreement with logged state column: 19493/22266 (87.55%)  [meaningful only for logs from the same rule]
+  1 fall-forward  no
+  2 fall-backward YES
+  3 fall-left     YES
+  4 fall-right    YES
+  5 stairs        no

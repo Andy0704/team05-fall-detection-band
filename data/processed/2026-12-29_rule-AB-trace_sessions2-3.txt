@@ -1,0 +1,103 @@
+# python3 tools/trace_rule_ab.py (defaults: lowpoint_g=0.7, window 1000 ms, timeout 6000 ms, A+B)
+## data/raw/2026-11-17_fall-forward_session2.log data/raw/2026-11-17_fall-forward_session2_trials.csv
+--- trial 1 fall-forward
+--- trial 2 fall-forward
+   4548: MONITORING->SETTLE impact svm=2.62 low 30ms before
+   4648: SETTLE->INACTIVITY_CHECK 
+   4848: INACTIVITY_CHECK->MONITORING tilt(-ax)=19 tilt(ref)=3 svm=0.98 since_imp=3000ms
+   5050: MONITORING->SETTLE impact svm=2.86 low 100ms before
+   5150: SETTLE->INACTIVITY_CHECK 
+   5350: INACTIVITY_CHECK->MONITORING tilt(-ax)=46 tilt(ref)=34 svm=0.99 since_imp=3000ms
+--- trial 3 fall-forward
+   7749: MONITORING->SETTLE impact svm=5.22 low 540ms before
+   7849: SETTLE->INACTIVITY_CHECK 
+   8049: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=84 tilt(ref)=80 svm=1.03 since_imp=3000ms
+--- trial 4 fall-forward
+   9753: MONITORING->SETTLE impact svm=2.56 low 470ms before
+   9853: SETTLE->INACTIVITY_CHECK 
+   10354: INACTIVITY_CHECK->MONITORING tilt(-ax)=37 tilt(ref)=47 svm=0.81 since_imp=6010ms
+--- trial 5 fall-forward
+   11858: MONITORING->SETTLE impact svm=2.58 low 140ms before
+   11958: SETTLE->INACTIVITY_CHECK 
+   12158: INACTIVITY_CHECK->MONITORING tilt(-ax)=32 tilt(ref)=20 svm=0.99 since_imp=3000ms
+--- trial 6 fall-forward
+--- trial 7 fall-forward
+   16738: MONITORING->SETTLE impact svm=2.51 low 370ms before
+   16838: SETTLE->INACTIVITY_CHECK 
+   17038: INACTIVITY_CHECK->MONITORING tilt(-ax)=60 tilt(ref)=47 svm=1.03 since_imp=3000ms
+--- trial 8 fall-forward
+   18994: MONITORING->SETTLE impact svm=2.50 low 190ms before
+   19094: SETTLE->INACTIVITY_CHECK 
+   19294: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=86 tilt(ref)=76 svm=1.05 since_imp=3000ms
+--- trial 9 fall-forward
+   21413: MONITORING->SETTLE impact svm=2.56 low 550ms before
+   21513: SETTLE->INACTIVITY_CHECK 
+   21713: INACTIVITY_CHECK->MONITORING tilt(-ax)=37 tilt(ref)=31 svm=0.97 since_imp=3000ms
+--- trial 10 fall-forward
+## data/raw/2026-11-17_falls_session3.log data/raw/2026-11-17_falls_session3_trials.csv
+--- trial 1 fall-backward
+   4039: MONITORING->SETTLE impact svm=3.13 low 200ms before
+   4140: SETTLE->INACTIVITY_CHECK 
+   4482: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=98 tilt(ref)=81 svm=1.10 since_imp=4430ms
+--- trial 2 fall-right
+   8275: MONITORING->SETTLE impact svm=4.47 low 30ms before
+   8376: SETTLE->INACTIVITY_CHECK 
+   8583: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=91 tilt(ref)=81 svm=1.03 since_imp=3080ms
+--- trial 3 fall-left
+   12463: MONITORING->SETTLE impact svm=3.22 low 29ms before
+   12563: SETTLE->INACTIVITY_CHECK 
+   12784: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=76 tilt(ref)=71 svm=1.00 since_imp=3210ms
+--- trial 4 fall-forward
+--- trial 5 fall-backward
+   21326: MONITORING->SETTLE impact svm=3.08 low 980ms before
+   21426: SETTLE->INACTIVITY_CHECK 
+   21927: INACTIVITY_CHECK->MONITORING tilt(-ax)=104 tilt(ref)=89 svm=1.17 since_imp=6010ms
+--- trial 6 fall-right
+   25221: MONITORING->SETTLE impact svm=3.46 low 80ms before
+   25321: SETTLE->INACTIVITY_CHECK 
+   25706: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=96 tilt(ref)=82 svm=1.07 since_imp=4850ms
+--- trial 7 fall-left
+   29247: MONITORING->SETTLE impact svm=3.52 low 260ms before
+   29347: SETTLE->INACTIVITY_CHECK 
+   29551: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=89 tilt(ref)=87 svm=1.01 since_imp=3040ms
+--- trial 8 fall-forward
+   31234: MONITORING->SETTLE impact svm=2.61 low 60ms before
+   31334: SETTLE->INACTIVITY_CHECK 
+   31835: INACTIVITY_CHECK->MONITORING tilt(-ax)=66 tilt(ref)=67 svm=0.79 since_imp=6010ms
+--- trial 9 sit-down
+--- trial 10 lie-down
+   39356: MONITORING->SETTLE impact svm=2.74 low 360ms before
+   39456: SETTLE->INACTIVITY_CHECK 
+   39957: INACTIVITY_CHECK->MONITORING tilt(-ax)=98 tilt(ref)=82 svm=1.09 since_imp=6010ms
+# best variant: lowpoint_g=0.6 inactivity_timeout_ms=10000
+--- trial 1 fall-backward
+   4039: MONITORING->SETTLE impact svm=3.13 low 200ms before
+   4140: SETTLE->INACTIVITY_CHECK 
+   4482: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=98 tilt(ref)=81 svm=1.10 since_imp=4430ms
+--- trial 2 fall-right
+   8275: MONITORING->SETTLE impact svm=4.47 low 30ms before
+   8376: SETTLE->INACTIVITY_CHECK 
+   8583: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=91 tilt(ref)=81 svm=1.03 since_imp=3080ms
+--- trial 3 fall-left
+   12463: MONITORING->SETTLE impact svm=3.22 low 29ms before
+   12563: SETTLE->INACTIVITY_CHECK 
+   12784: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=76 tilt(ref)=71 svm=1.00 since_imp=3210ms
+--- trial 4 fall-forward
+--- trial 5 fall-backward
+   21326: MONITORING->SETTLE impact svm=3.08 low 980ms before
+   21426: SETTLE->INACTIVITY_CHECK 
+   22151: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=96 tilt(ref)=80 svm=1.09 since_imp=8250ms
+--- trial 6 fall-right
+   25221: MONITORING->SETTLE impact svm=3.46 low 800ms before
+   25321: SETTLE->INACTIVITY_CHECK 
+   25706: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=96 tilt(ref)=82 svm=1.07 since_imp=4850ms
+--- trial 7 fall-left
+   29247: MONITORING->SETTLE impact svm=3.52 low 270ms before
+   29347: SETTLE->INACTIVITY_CHECK 
+   29551: INACTIVITY_CHECK->FALL_DETECTED tilt(-ax)=89 tilt(ref)=87 svm=1.01 since_imp=3040ms
+--- trial 8 fall-forward
+   31234: MONITORING->SETTLE impact svm=2.61 low 80ms before
+   31334: SETTLE->INACTIVITY_CHECK 
+   32235: INACTIVITY_CHECK->MONITORING tilt(-ax)=58 tilt(ref)=72 svm=0.91 since_imp=10010ms
+--- trial 9 sit-down
+--- trial 10 lie-down

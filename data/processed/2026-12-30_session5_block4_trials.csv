@@ -1,0 +1,6 @@
+trial,activity,subject,expected,counter_start,counter_end,notes
+1,fall-forward,S3,fall,1605,4657,8 markers for 5 planned trials: markers 1-2 (counters 1220 and 1289) are extra presses before the first trial (no activity); not trials
+2,fall-backward,S3,fall,4658,7557,
+3,fall-left,S3,fall,7558,10574,
+4,fall-right,S3,fall,10575,13719,
+5,stairs,S3,no_alarm,13720,21629,two active segments (13720-17712 and 17713-21629) split by a marker at 17713; same pattern as S2 (down / press / up); kept as one planned trial
