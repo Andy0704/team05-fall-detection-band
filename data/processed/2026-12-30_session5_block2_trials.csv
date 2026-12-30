@@ -1,5 +1,5 @@
 trial,activity,subject,expected,counter_start,counter_end,notes
-1,fall-left,S3,fall,2043,4700,"14 markers for 11 planned trials: markers 1-3 (counters 156, 258, 790) are extra presses before the first trial (operator-confirmed, no activity); not trials. 1 failed I2C read at counter 2629 (0.44 s before this trial's impact)"
+1,fall-left,S3,fall,2043,4700,"14 markers for 11 planned trials: markers 1-3 (counters 156, 258, 790) are extra presses before the first trial (operator-confirmed, no activity); not trials. 1 failed I2C read at counter 2629 (0.44 s before this trial's impact); operator: the wearer landed on the wiring during this left fall, a wire came slightly loose and was re-seated afterwards"
 2,sit-down,S3,no_alarm,4701,6595,
 3,fall-forward,S3,fall,6596,9716,
 4,lie-down,S3,no_alarm,9717,12630,
