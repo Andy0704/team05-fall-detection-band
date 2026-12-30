@@ -26,25 +26,37 @@ constexpr uint8_t CONFIG_DLPF_44HZ = 0x03;
 // task and the logging task.
 constexpr size_t LOG_QUEUE_LENGTH = 32;
 
-// Fall-detection rule (CLAUDE.md "Design decisions": free-fall -> impact
-// within a window -> settle -> lying still with trunk tilt). None of these are
-// validated against real fall data yet (PROJECT_STATUS.md threshold
-// register).
+// Fall-detection rule v3 (CLAUDE.md "Design decisions"; team decision
+// 2026-12-29 rule B, rule C added 2026-12-30). A sequence starts on
+//   B: impact shortly after a low point, OR
+//   C: a fast trunk turn,
+// then settle -> lying still -> trunk tilt while lying. Thresholds below were
+// set from the tuning set (S1 sessions 2-3, S2 session 4, S3 session 5;
+// 48 falls, 53 non-falls): tools/loso_thresholds.py ->
+// data/processed/2026-12-30_loso-thresholds_S1-S3.txt.
 
-// Handout example: SVM below this marks the start of free-fall.
-constexpr float FREEFALL_THRESHOLD_G = 0.4f;
-
-// First guess: 5 samples at the 100 Hz target, must stay below
-// FREEFALL_THRESHOLD_G for at least this long to count as a real
-// free-fall (not just a glitch).
-constexpr uint32_t FREEFALL_MIN_MS = 50;
-
-// Handout example: SVM above this after a free-fall marks impact.
+// Handout example: SVM above this is an impact (rule B).
 constexpr float IMPACT_THRESHOLD_G = 2.5f;
 
-// Handout example: impact must occur within this long after free-fall
-// is confirmed, or the episode is dropped.
-constexpr uint32_t IMPACT_WINDOW_MS = 500;
+// Rule B: the impact counts only if SVM fell below LOWPOINT_G within
+// LOWPOINT_WINDOW_MS before it (the body briefly unloads while falling).
+// 0.54 g = equal-density boundary of normal fits to the pre-impact minimum
+// (falls mean 0.44 g, non-falls 0.64 g, trials ending lying, all subjects).
+constexpr float LOWPOINT_G = 0.54f;
+// Design choice: 1 s covers the whole upright-to-lying turn of a fall
+// (0.08-0.97 s in data/processed/2026-12-30_event_features_S1-S3.csv, trans_s).
+constexpr uint32_t LOWPOINT_WINDOW_MS = 1000;
+
+// Rule C: the sequence also starts if the trunk tilt changes faster than
+// RATE_THRESHOLD_DPS, measured over RATE_SPAN_SAMPLES samples on a tilt
+// computed from a TILT_SMOOTH_SAMPLES moving average of the acceleration.
+// 125 deg/s = equal-density boundary of lognormal fits to the peak tilt rate
+// (falls median 161 deg/s, deliberate lie-down / kneel-lie median 92 deg/s).
+constexpr float RATE_THRESHOLD_DPS = 125.0f;
+// Design choices: 0.3 s span, 0.2 s smoothing at the 10 ms sample period
+// (smoothing removes impact vibration; the span is shorter than a fall).
+constexpr uint32_t RATE_SPAN_SAMPLES = 30;
+constexpr uint32_t TILT_SMOOTH_SAMPLES = 20;
 
 // First guess: trunk tilt from vertical (0 deg upright, ~90 deg lying
 // flat), measured at the end of the lying-still window (not at impact,
@@ -64,10 +76,11 @@ constexpr uint32_t POST_IMPACT_SETTLE_MS = 1000;
 constexpr uint32_t INACTIVITY_MS = 2000;
 constexpr float INACTIVITY_SVM_DEV_G = 0.15f;
 
-// First guess: give up (back to MONITORING) if no INACTIVITY_MS still
-// window completes within this long after the impact. Covers settle
-// (1 s) + still window (2 s) + 3 s for e.g. rolling over once.
-constexpr uint32_t INACTIVITY_TIMEOUT_MS = 6000;
+// Give up (back to MONITORING) if no INACTIVITY_MS still window completes
+// within this long after the sequence started. Raised from the 6 s first
+// guess to 10 s with rule B (2026-12-29): several S1/S2 falls only lay still
+// 6-9 s after impact (docs/diagnosis/2026-12-29_rule-AB-proposal.md).
+constexpr uint32_t INACTIVITY_TIMEOUT_MS = 10000;
 
 // Nominal SVM at rest (gravity only, no motion).
 constexpr float STANDING_SVM_G = 1.0f;
@@ -122,3 +135,30 @@ constexpr uint32_t SAVE_START_BEEP_MS = 400;
 // text) takes about 3.5 min at 921600 baud versus about 26 min at 115200.
 // Must match monitor_speed in platformio.ini and BAUD in tools/*.py.
 constexpr uint32_t SERIAL_BAUD = 921600;
+
+// Sensor health (CLAUDE.md "Sensor health"). samplingTask declares a
+// sensor fault (state SENSOR_ERROR) when there has been no valid sample
+// for SENSOR_STALE_MS (I2C failure / timeout / wire pulled), or
+// SENSOR_IDENTICAL_SAMPLES consecutive samples are bit-identical (stuck
+// sensor or bus reading a constant). While faulted it re-initialises the
+// sensor every SENSOR_REINIT_MS (re-checks WHO_AM_I) and recovers after
+// SENSOR_RECOVER_SAMPLES consecutive good samples. outputTask shows
+// "SENSOR ERROR" and beeps twice every SENSOR_ERROR_BEEP_PERIOD_MS.
+
+// First guess: 3 missed samples at 100 Hz. A single failed read (seen once
+// in S3 session 5 block 2) does not raise a fault.
+constexpr uint32_t SENSOR_STALE_MS = 30;
+// First guess, checked against data: the longest run of identical
+// consecutive samples in every raw log in data/raw/ is 2 (2026-12-30 check).
+constexpr uint32_t SENSOR_IDENTICAL_SAMPLES = 50;
+// First guess: 1 s of good samples before leaving SENSOR_ERROR.
+constexpr uint32_t SENSOR_RECOVER_SAMPLES = 100;
+// Design choice (CLAUDE.md): re-initialise every 1 s while faulted.
+constexpr uint32_t SENSOR_REINIT_MS = 1000;
+// Design choice (CLAUDE.md): two beeps every 5 s while faulted.
+constexpr uint32_t SENSOR_ERROR_BEEP_PERIOD_MS = 5000;
+constexpr uint32_t SENSOR_ERROR_BEEPS = 2;
+// First guess: I2C transaction timeout, so a pulled wire cannot stall the
+// 10 ms sampling task for the core default (50 ms). A normal 6-byte read
+// takes well under 1 ms.
+constexpr uint16_t I2C_TIMEOUT_MS = 5;

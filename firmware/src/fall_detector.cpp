@@ -20,79 +20,98 @@ float verticalComponentG(float ax_g, float ay_g, float az_g) {
   return -ax_g;
 }
 
+// Trunk tilt from vertical in degrees (0 = upright, 90 = lying flat).
+float tiltDeg(float ax_g, float ay_g, float az_g, float norm_g) {
+  float ratio = verticalComponentG(ax_g, ay_g, az_g) / norm_g;
+  if (ratio > 1.0f) ratio = 1.0f;
+  if (ratio < -1.0f) ratio = -1.0f;
+  return acosf(ratio) * RAD_TO_DEG;
+}
+
+// Elapsed milliseconds; unsigned subtraction survives the micros() wrap
+// (CLAUDE.md code rule 6).
+uint32_t elapsedMs(uint32_t now_us, uint32_t since_us) {
+  return (now_us - since_us) / 1000;
+}
+
 }  // namespace
 
 const char *sensorStateName(SensorState state) {
   switch (state) {
     case SensorState::MONITORING:
       return "MONITORING";
-    case SensorState::FREE_FALL:
-      return "FREE_FALL";
-    case SensorState::IMPACT_WAIT:
-      return "IMPACT_WAIT";
     case SensorState::SETTLE:
       return "SETTLE";
     case SensorState::INACTIVITY_CHECK:
       return "INACTIVITY_CHECK";
     case SensorState::FALL_DETECTED:
       return "FALL_DETECTED";
+    case SensorState::SENSOR_ERROR:
+      return "SENSOR_ERROR";
   }
   return "UNKNOWN";
+}
+
+bool FallDetector::fastTurn(float ax_g, float ay_g, float az_g) {
+  // Moving average of the acceleration, so the tilt follows the trunk
+  // turning rather than impact vibration.
+  if (acc_count_ == TILT_SMOOTH_SAMPLES) {
+    for (int i = 0; i < 3; i++) acc_sum_[i] -= acc_[acc_next_][i];
+  } else {
+    acc_count_++;
+  }
+  acc_[acc_next_][0] = ax_g;
+  acc_[acc_next_][1] = ay_g;
+  acc_[acc_next_][2] = az_g;
+  for (int i = 0; i < 3; i++) acc_sum_[i] += acc_[acc_next_][i];
+  acc_next_ = (acc_next_ + 1) % TILT_SMOOTH_SAMPLES;
+
+  const float mx = acc_sum_[0] / acc_count_;
+  const float my = acc_sum_[1] / acc_count_;
+  const float mz = acc_sum_[2] / acc_count_;
+  const float norm = sqrtf(mx * mx + my * my + mz * mz);
+  if (norm <= 0.0f) return false;
+
+  // Tilt history: the oldest entry is RATE_SPAN_SAMPLES samples ago.
+  tilt_[tilt_next_] = tiltDeg(mx, my, mz, norm);
+  const float newest = tilt_[tilt_next_];
+  tilt_next_ = (tilt_next_ + 1) % (RATE_SPAN_SAMPLES + 1);
+  if (tilt_count_ < RATE_SPAN_SAMPLES + 1) tilt_count_++;
+  if (tilt_count_ < RATE_SPAN_SAMPLES + 1) return false;
+  const float oldest = tilt_[tilt_next_];  // next write slot = oldest value
+
+  const float span_s = RATE_SPAN_SAMPLES * SAMPLE_PERIOD_MS / 1000.0f;
+  const float rate_dps = fabsf(newest - oldest) / span_s;
+  return rate_dps > RATE_THRESHOLD_DPS;
 }
 
 SensorState FallDetector::update(bool valid, float ax_g, float ay_g,
                                    float az_g, uint32_t now_us) {
   if (!valid) {
-    // CLAUDE.md anticipates I2C read failures as a normal condition to
-    // handle. A gap mid-sequence means we cannot trust whatever happened
-    // during it, so drop any in-progress detection back to MONITORING
-    // rather than let a stale or partially-observed sequence (e.g. an
-    // impact or an inactivity window) count as evidence once reads
-    // resume.
-    switch (state_) {
-      case SensorState::FREE_FALL:
-      case SensorState::IMPACT_WAIT:
-      case SensorState::SETTLE:
-      case SensorState::INACTIVITY_CHECK:
-        state_ = SensorState::MONITORING;
-        break;
-      case SensorState::MONITORING:
-      case SensorState::FALL_DETECTED:
-        break;
+    // A gap mid-sequence means we cannot trust whatever happened during
+    // it: drop any in-progress detection back to MONITORING.
+    if (state_ == SensorState::SETTLE ||
+        state_ == SensorState::INACTIVITY_CHECK) {
+      state_ = SensorState::MONITORING;
     }
     return state_;
   }
 
   const float svm = sqrtf(ax_g * ax_g + ay_g * ay_g + az_g * az_g);
+  // Rule C history is updated on every valid sample, in every state.
+  const bool fast = fastTurn(ax_g, ay_g, az_g);
 
   switch (state_) {
-    case SensorState::MONITORING:
-      if (svm < FREEFALL_THRESHOLD_G) {
-        state_ = SensorState::FREE_FALL;
-        phase_start_us_ = now_us;
+    case SensorState::MONITORING: {
+      // Rule B: impact shortly after a low point.
+      const bool impactAfterLow =
+          svm > IMPACT_THRESHOLD_G && have_low_ &&
+          elapsedMs(now_us, last_low_us_) <= LOWPOINT_WINDOW_MS;
+      if (svm < LOWPOINT_G) {
+        have_low_ = true;
+        last_low_us_ = now_us;
       }
-      break;
-
-    case SensorState::FREE_FALL:
-      if (svm < FREEFALL_THRESHOLD_G) {
-        const uint32_t elapsedMs = (now_us - phase_start_us_) / 1000;
-        if (elapsedMs >= FREEFALL_MIN_MS) {
-          state_ = SensorState::IMPACT_WAIT;
-          phase_start_us_ = now_us;
-        }
-      } else {
-        state_ = SensorState::MONITORING; // too short to be a real free-fall
-      }
-      break;
-
-    case SensorState::IMPACT_WAIT: {
-      // Check the window expiry first: an impact that arrives after the
-      // window has closed must not be accepted (checking svm first would
-      // accept a stale impact regardless of how late it is).
-      const uint32_t elapsedMs = (now_us - phase_start_us_) / 1000;
-      if (elapsedMs > IMPACT_WINDOW_MS) {
-        state_ = SensorState::MONITORING; // no impact within the window
-      } else if (svm > IMPACT_THRESHOLD_G) {
+      if (impactAfterLow || fast) {
         state_ = SensorState::SETTLE;
         phase_start_us_ = now_us;
         impact_us_ = now_us;
@@ -100,49 +119,38 @@ SensorState FallDetector::update(bool valid, float ax_g, float ay_g,
       break;
     }
 
-    case SensorState::SETTLE: {
-      // Ignore bounces and rolling right after the impact. Seeding the
-      // still check with the impact sample (> IMPACT_THRESHOLD_G) would
-      // make it fail on the very next sample.
-      const uint32_t elapsedMs = (now_us - phase_start_us_) / 1000;
-      if (elapsedMs >= POST_IMPACT_SETTLE_MS) {
+    case SensorState::SETTLE:
+      // Ignore bounces and rolling right after the event. Seeding the
+      // still check with an impact sample would make it fail at once.
+      if (elapsedMs(now_us, phase_start_us_) >= POST_IMPACT_SETTLE_MS) {
         state_ = SensorState::INACTIVITY_CHECK;
         phase_start_us_ = now_us;  // start of the current still window
         svm_min_g_ = svm;
         svm_max_g_ = svm;
       }
       break;
-    }
 
     case SensorState::INACTIVITY_CHECK: {
       if (svm < svm_min_g_) svm_min_g_ = svm;
       if (svm > svm_max_g_) svm_max_g_ = svm;
-
       const bool moved =
           (svm_max_g_ - STANDING_SVM_G > INACTIVITY_SVM_DEV_G) ||
           (STANDING_SVM_G - svm_min_g_ > INACTIVITY_SVM_DEV_G);
       if (moved) {
-        // Restart the still window from this sample rather than abort,
-        // so e.g. rolling over once after landing still counts.
+        // Restart the still window rather than abort (e.g. rolling over
+        // once after landing still counts).
         phase_start_us_ = now_us;
         svm_min_g_ = svm;
         svm_max_g_ = svm;
-      } else if ((now_us - phase_start_us_) / 1000 >= INACTIVITY_MS) {
-        // Still for INACTIVITY_MS: now check the lying posture. Here svm
-        // is within STANDING_SVM_G +/- INACTIVITY_SVM_DEV_G (> 0), so the
-        // division is safe and the reading is mostly gravity.
-        const float av = verticalComponentG(ax_g, ay_g, az_g);
-        float ratio = av / svm;
-        if (ratio > 1.0f) ratio = 1.0f;
-        if (ratio < -1.0f) ratio = -1.0f;
-        const float tiltDeg = acosf(ratio) * RAD_TO_DEG;
-        state_ = (tiltDeg > TILT_THRESHOLD_DEG)
+      } else if (elapsedMs(now_us, phase_start_us_) >= INACTIVITY_MS) {
+        // Still for INACTIVITY_MS: check the lying posture. svm is within
+        // STANDING_SVM_G +/- INACTIVITY_SVM_DEV_G here, so it is > 0.
+        state_ = (tiltDeg(ax_g, ay_g, az_g, svm) > TILT_THRESHOLD_DEG)
                      ? SensorState::FALL_DETECTED
                      : SensorState::MONITORING;  // still but upright
         break;
       }
-
-      if ((now_us - impact_us_) / 1000 > INACTIVITY_TIMEOUT_MS) {
+      if (elapsedMs(now_us, impact_us_) > INACTIVITY_TIMEOUT_MS) {
         state_ = SensorState::MONITORING;  // never lay still: not a fall
       }
       break;
@@ -150,6 +158,11 @@ SensorState FallDetector::update(bool valid, float ax_g, float ay_g,
 
     case SensorState::FALL_DETECTED:
       // Held here until the output/alarm task calls reset().
+      break;
+
+    case SensorState::SENSOR_ERROR:
+      // Not used by the detector (main.cpp reports sensor faults).
+      state_ = SensorState::MONITORING;
       break;
   }
 

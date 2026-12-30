@@ -21,8 +21,14 @@ Usage:
 --pre-impact lowpoint_and_rate: start on B only if the trunk also turned
     faster than --rate-threshold-dps within the last --lowpoint-window-ms.
 
---rule v2 (default) mirrors firmware/src/fall_detector.cpp as of
-2026-11-17 (free-fall -> impact -> SETTLE -> lying still with tilt).
+--rule v3 mirrors firmware/src/fall_detector.cpp since 2026-12-30: B (impact
+after a recent low point) OR C (fast trunk turn) -> SETTLE -> lying still
+with tilt; same as "--rule v2 --pre-impact lowpoint_or_rate" with the
+V3_PARAMS values below (copied from config.h). Log rows the board marked
+SENSOR_ERROR are fed to the detector as invalid (the health check itself is
+not simulated).
+--rule v2 (default) is the firmware of 75d91df (2026-11-17 .. 2026-12-30:
+free-fall -> impact -> SETTLE -> lying still with tilt).
 --rule v1 is the previous rule (tilt at impact, still check seeded with the
 impact SVM), kept only to check this copy against what the board logged
 in runs recorded on that firmware: with --rule v1 on such a log, the
@@ -68,6 +74,10 @@ DEFAULTS = dict(
 )
 
 
+# firmware/include/config.h values for rule v3 (keep in sync)
+V3_PARAMS = dict(lowpoint_g=0.54, rate_threshold_dps=125.0, inactivity_timeout_ms=10000)
+
+
 def tilt_deg(ax, ay, az, svm):
     ratio = max(-1.0, min(1.0, -ax / svm))  # a_v = -ax (fall_detector.cpp)
     return math.degrees(math.acos(ratio))
@@ -84,6 +94,8 @@ def tilt_deg_ref(ax, ay, az, svm, p):
 class Detector:
     def __init__(self, p, rule, no_freefall=False, tilt_ref="minus_ax",
                  pre_impact="freefall"):
+        if rule == "v3":
+            rule, pre_impact = "v2", "lowpoint_or_rate"
         self.p, self.rule, self.no_freefall = p, rule, no_freefall
         self.tilt_ref, self.pre_impact = tilt_ref, pre_impact
         self.state = "MONITORING"
@@ -255,7 +267,7 @@ def main():
     ap.add_argument("log")
     ap.add_argument("--sheet")
     ap.add_argument("--labels")
-    ap.add_argument("--rule", choices=["v1", "v2"], default="v2")
+    ap.add_argument("--rule", choices=["v1", "v2", "v3"], default="v2")
     ap.add_argument("--no-freefall", action="store_true",
                     help="what-if (v2 only, NOT in firmware): skip the free-fall stage")
     ap.add_argument("--tilt-ref", choices=["minus_ax", "standing"], default="minus_ax",
@@ -267,6 +279,10 @@ def main():
         ap.add_argument("--" + k.replace("_", "-"), type=type(v), default=v)
     a = ap.parse_args()
     p = {k: getattr(a, k) for k in DEFAULTS}
+    if a.rule == "v3":  # v3 constants unless overridden on the command line
+        for k, v in V3_PARAMS.items():
+            if p[k] == DEFAULTS[k]:
+                p[k] = v
 
     rows = load(a.log)
     det = Detector(p, a.rule, a.no_freefall, a.tilt_ref, a.pre_impact)
@@ -274,7 +290,11 @@ def main():
     agree = 0
     reached = set()
     for c, us, valid, ax, ay, az, logged in rows:
-        s = det.update(valid, ax, ay, az, us)
+        if logged == "SENSOR_ERROR":
+            det.update(False, ax, ay, az, us)
+            s = "SENSOR_ERROR"
+        else:
+            s = det.update(valid, ax, ay, az, us)
         sim[c] = s
         reached.add(s)
         agree += (s == logged)
@@ -294,7 +314,7 @@ def main():
         if a.labels:
             labels = {int(r["trial"]): r["activity"] for r in csv.DictReader(open(a.labels))}
         print("\ntrial activity        detected  furthest_state")
-        order = ["MONITORING", "FREE_FALL", "IMPACT_WAIT", "SETTLE", "INACTIVITY_CHECK", "FALL_DETECTED"]
+        order = ["SENSOR_ERROR", "MONITORING", "FREE_FALL", "IMPACT_WAIT", "SETTLE", "INACTIVITY_CHECK", "FALL_DETECTED"]
         for r in csv.DictReader(open(a.sheet)):
             t = int(r["trial"])
             w = trial_window(r)

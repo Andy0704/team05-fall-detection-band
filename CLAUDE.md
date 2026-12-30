@@ -49,7 +49,7 @@ Deliverables and code comments are in English. Team discussion may be in Traditi
 - **Sensor config:** accelerometer ±8 g (4096 LSB/g). DLPF first choice 44 Hz bandwidth (to confirm). Rate, DLPF setting and sensor position are fixed before collecting threshold data and written in every log header.
 - **Signals:** SVM = √(ax² + ay² + az²) in g. Trunk tilt θ = arccos(a_v / SVM) in degrees.
 - **Rule:** free-fall → impact within a window → settle for `POST_IMPACT_SETTLE_MS` → SVM within 1 ± `INACTIVITY_SVM_DEV_G` of 1 g for `INACTIVITY_S` (running min/max, no variance; the still window restarts on movement, gives up after `INACTIVITY_TIMEOUT_MS` from impact) → trunk tilt above `TILT_THRESHOLD_DEG`, measured at the end of the still window (lying posture, not at impact). Settle step and tilt-while-lying approved temporarily by the team 2026-11-17 after the session 2 pilot. Offline copy for tuning: `tools/simulate_rule.py` (keep in sync).
-- **Rule change adopted 2026-12-29 (team): option B.** The free-fall duration test (`FREEFALL_THRESHOLD_G` for `FREEFALL_MIN_MS`, then impact within `IMPACT_WINDOW_S`) is replaced by a "recent low point": an impact (SVM > `IMPACT_THRESHOLD_G`) counts only if SVM was below `LOWPOINT_G` within `LOWPOINT_WINDOW_MS` before it; the rest of the rule is unchanged, with `INACTIVITY_TIMEOUT_MS` 10 s. Option A (standing-reference tilt) not adopted (no outcome change in any data, needs per-wear calibration). `LOWPOINT_G` (0.6 or 0.7 g so far) is set from the tuning set after the subject-S3 session on 2026-12-30; firmware is then frozen for the held-out trials, the 10-min run and the videos. Evidence: `docs/diagnosis/2026-12-29_rule-AB-proposal.md`, `data/processed/2026-12-29_rule-variants_S1-S2.txt`. **Not yet in the firmware** (still v2 on 75d91df).
+- **Rule change adopted 2026-12-29 (team): option B.** The free-fall duration test (`FREEFALL_THRESHOLD_G` for `FREEFALL_MIN_MS`, then impact within `IMPACT_WINDOW_S`) is replaced by a "recent low point": an impact (SVM > `IMPACT_THRESHOLD_G`) counts only if SVM was below `LOWPOINT_G` within `LOWPOINT_WINDOW_MS` before it; the rest of the rule is unchanged, with `INACTIVITY_TIMEOUT_MS` 10 s. Option A (standing-reference tilt) not adopted (no outcome change in any data, needs per-wear calibration). `LOWPOINT_G` (0.6 or 0.7 g so far) is set from the tuning set after the subject-S3 session on 2026-12-30; firmware is then frozen for the held-out trials, the 10-min run and the videos. Evidence: `docs/diagnosis/2026-12-29_rule-AB-proposal.md`, `data/processed/2026-12-29_rule-variants_S1-S2.txt`. **2026-12-30: rule v3 = B or C in the firmware.** C = fast trunk turn (smoothed tilt changes faster than `RATE_THRESHOLD_DPS`) also starts the sequence; thresholds from class-distribution fits on the full tuning set (3 subjects, 48 falls, 53 non-falls): `LOWPOINT_G` 0.54 g, `RATE_THRESHOLD_DPS` 125 deg/s; left-out-subject estimate 34/48 falls, 1/53 false alarms (`tools/loso_thresholds.py`, `data/processed/2026-12-30_loso-thresholds_S1-S3.txt`). Simulator: `tools/simulate_rule.py --rule v3`. C was added after the team's B decision; confirm with the team.
 - **Output:** buzzer + LCD1602 "FALL DETECTED". The button cancels. The alarm ends on button press or after `ALARM_TIMEOUT_S`, then returns to monitoring. Implemented in `firmware/src/main.cpp` `outputTask`. The buzzer and button are both confirmed working; the LCD is not (see Hardware section). **The buzzer alone already satisfies spec 03's on-device output requirement** (CLAUDE.md "four mandatory specs" lists buzzer as a valid output on its own) — the LCD is a nice-to-have for the demo, not a blocker for that spec.
 - **No blocking:** display and logging run in lower-priority tasks fed by a queue (the output task reads the latest state from a shared variable rather than the log queue, since it only needs to react to state, not every sample). The LCD refreshes only on state changes and about once per second (`DISPLAY_REFRESH_MS`).
 - **I2C contention:** does not apply — the LCD1602 in hand is a parallel HD44780 module (no I2C backpack), so it uses its own dedicated GPIO pins and never shares the I2C bus with the MPU6050. Kept here as a note in case a future display swap goes back to I2C.
@@ -66,15 +66,16 @@ Values below are starting points. Only the three marked "handout" come from the 
 | Constant | Value | Unit | Status |
 |---|---|---|---|
 | `SAMPLE_PERIOD_MS` | 10 | ms | design choice |
-| `FREEFALL_THRESHOLD_G` | 0.4 | g | handout example |
-| `FREEFALL_MIN_MS` | 50 | ms | first guess |
 | `IMPACT_THRESHOLD_G` | 2.5 | g | handout example |
-| `IMPACT_WINDOW_S` | 0.5 | s | handout example |
+| `LOWPOINT_G` | 0.54 | g | tuning set, distribution fit (rule B) |
+| `LOWPOINT_WINDOW_MS` | 1000 | ms | design choice |
+| `RATE_THRESHOLD_DPS` | 125 | deg/s | tuning set, distribution fit (rule C) |
+| `RATE_SPAN_SAMPLES` / `TILT_SMOOTH_SAMPLES` | 30 / 20 | samples | design choice (0.3 s / 0.2 s) |
 | `TILT_THRESHOLD_DEG` | 60 | degrees | first guess |
 | `INACTIVITY_S` | 2 | s | first guess |
 | `INACTIVITY_SVM_DEV_G` | 0.15 | g | first guess |
 | `POST_IMPACT_SETTLE_MS` | 1000 | ms | first guess |
-| `INACTIVITY_TIMEOUT_MS` | 6000 | ms | first guess |
+| `INACTIVITY_TIMEOUT_MS` | 10000 | ms | raised with rule B (data) |
 | `STANDING_SVM_G` | 1.0 | g | nominal (gravity only) |
 | `ALARM_TIMEOUT_S` | 30 | s | first guess |
 | `BUTTON_DEBOUNCE_MS` | 30 | ms | first guess |
@@ -84,6 +85,8 @@ Values below are starting points. Only the three marked "handout" come from the 
 | `SENSOR_STALE_MS` | 30 | ms | first guess |
 | `SENSOR_IDENTICAL_SAMPLES` | 50 | samples | first guess |
 | `SENSOR_RECOVER_SAMPLES` | 100 | samples | first guess |
+| `SENSOR_REINIT_MS` / `SENSOR_ERROR_BEEP_PERIOD_MS` | 1000 / 5000 | ms | design choice |
+| `I2C_TIMEOUT_MS` | 5 | ms | first guess |
 
 ## Code rules
 
